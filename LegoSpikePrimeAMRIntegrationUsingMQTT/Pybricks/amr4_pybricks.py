@@ -1,9 +1,12 @@
 from pybricks.hubs import PrimeHub
-from pybricks.pupdevices import Motor, ColorSensor, ForceSensor, UltrasonicSensor
+from pybricks.pupdevices import Motor, ForceSensor, UltrasonicSensor
 from pybricks.parameters import Port, Color, Icon
 from pybricks.iodevices import UARTDevice
 from pybricks.tools import wait, StopWatch
 from umath import pi, cos, sin, radians
+# LMS line sensor library: add line_sensor_pybricks.py from
+# github.com/AntonsMindstorms/lms-line-sensor to this Pybricks project
+from line_sensor_pybricks import LineSensorUR
 
 import ujson
 
@@ -74,7 +77,12 @@ def ask(text):
 prhub = PrimeHub()
 left_motor = Motor(Port.C)
 right_motor = Motor(Port.E)
-color_sensor = ColorSensor(Port.D)
+# LMS line sensor on port D (direct UART through an LMS-LPUP cable)
+line_sensor = LineSensorUR(Port.D)
+line_sensor.set_emitter(True)
+line_sensor.load_calibration()
+line_sensor.mode_calibrated()
+line_sensor.leds(line_sensor.LEDS_POSITION)
 distance_sensor = UltrasonicSensor(Port.F)
 #force_sensor = ForceSensor(Port.F)
 bp = startbackpack()
@@ -93,8 +101,14 @@ default_speed = 0
 color = "NONE"
 empty_battery = 6000  # mV, approximate
 full_battery = 8300   # mV, approximate
+# line following: position is about -127..127 (0 = line centered), steering is -100..100.
+# If the robot steers away from the line, flip LINE_DIRECTION to -1.
+LINE_DIRECTION = 1
+KP = 0.6
+KD = 0.2
+steering = 0
 
-def start_pair(steering):
+def start_pair(steering):    
     # replaces SPIKE 2 MotorPair('C', 'E').start(steering) at default_speed.
     # Steering 50 stops the inner wheel, 100 spins it backwards at full speed.
     # Speed is %, so x10 converts to deg/s. The left motor is mirrored, so it
@@ -108,6 +122,18 @@ def start_pair(steering):
         left = speed * (1 + steering / 50)
     left_motor.run(-left)
     right_motor.run(right)
+
+def line_steering():
+    # replaces the color sensor's (reflection()-50)*gain: steer toward the line's center
+    global steering
+    position, derivative, shape = line_sensor.position_derivative_shape()
+    # shape ' ' means no line seen: keep the last steering to swing back onto it
+    if any(prhub.buttons.pressed()):
+        line_sensor.calibrate()
+    prhub.display.char(shape)
+    if shape != ' ':
+        steering = max(-100, min(100, LINE_DIRECTION * (position * KP + derivative * KD)))
+    return steering
 
 def stop_pair():
     left_motor.stop()
@@ -130,10 +156,10 @@ def recordData():
             resultJSON = ujson.loads(result)
             if (resultJSON["Command"] == "STOP"):
                 default_speed = 0
-                prhub.display.icon(Icon.FALSE)
+                #prhub.display.icon(Icon.FALSE)
             if (resultJSON["Command"] == "GO"):
                 default_speed = max_speed
-                prhub.display.icon(Icon.RIGHT)            
+                #prhub.display.icon(Icon.RIGHT)            
             if (resultJSON["Color"] == "RED"):
                 prhub.light.on(Color.RED)
                 color = "RED"
@@ -207,12 +233,14 @@ def line_follow_to_object():
         if distance>40:
             isstopped = False
         #if force_sensor.pressed() == False:
-            start_pair((color_sensor.reflection()-50)*3)
-            ##start_pair(0)
+            start_pair(line_steering())
+            #start_pair(0)
         else:
             if (stopcount>500):
                 print(str(stopcount))
-                object_reached=True
+                stopcount = 0
+                default_speed = 0
+        #        object_reached=True
             else:
                 if (isstopped==False):
                     isstopped==True
