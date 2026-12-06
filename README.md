@@ -10,6 +10,10 @@ See [Chat-Transcript.pdf](Chat-Transcript.pdf) for the full conversation this ap
 
 ![i3X Location Tracker in a browser, streaming AMR1 to AMR4 live with AMR4 hidden from the chart, after sending a STOP command to AMR4](screenshot-web.png)
 
+**Watch the video:** [Lego AMR tracking using i3X Location Tracker](https://youtu.be/q1DXeadbYBo)
+
+[![Video: Lego AMR tracking using i3X Location Tracker](https://img.youtube.com/vi/q1DXeadbYBo/maxresdefault.jpg)](https://youtu.be/q1DXeadbYBo)
+
 ---
 
 ## Run it
