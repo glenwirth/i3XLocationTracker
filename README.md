@@ -10,10 +10,6 @@ See [Chat-Transcript.pdf](Chat-Transcript.pdf) for the full conversation this ap
 
 ![i3X Location Tracker in a browser, streaming AMR1 to AMR4 live with AMR4 hidden from the chart, after sending a STOP command to AMR4](screenshot-web.png)
 
-**Watch the video:** [Lego AMR tracking using i3X Location Tracker](https://youtu.be/q1DXeadbYBo)
-
-[![Video: Lego AMR tracking using i3X Location Tracker](https://img.youtube.com/vi/q1DXeadbYBo/maxresdefault.jpg)](https://youtu.be/q1DXeadbYBo)
-
 ---
 
 ## Run it
@@ -117,6 +113,10 @@ Every connection field (Base URL, auth scheme, API key header, type filter, and 
 > **Note:** this file contains a plaintext database credential and an internal server IP for the demo environment it was exported from. Treat it as sensitive if you didn't intend for it to be public.
 
 ## Lego Spike Prime AMR code
+
+**Watch the video:** [Lego AMR tracking using i3X Location Tracker](https://youtu.be/q1DXeadbYBo)
+
+[![Video: Lego AMR tracking using i3X Location Tracker](https://img.youtube.com/vi/q1DXeadbYBo/maxresdefault.jpg)](https://youtu.be/q1DXeadbYBo)
 
 [`LegoSpikePrimeAMRIntegrationUsingMQTT/`](LegoSpikePrimeAMRIntegrationUsingMQTT/) contains the code for physical Lego AMRs that this app can track and command:
 
