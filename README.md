@@ -110,10 +110,20 @@ Every connection field (Base URL, auth scheme, API key header, type filter, and 
 
 [`intelligencehub-deployment_i3XLocationTracker.json`](https://github.com/glenwirth/HighBytePublic/blob/main/intelligencehub-deployment_i3XLocationTracker.json) is an exported **HighByte Intelligence Hub 4.5** project configuration, hosted in the [HighBytePublic](https://github.com/glenwirth/HighBytePublic) repo. Importing it into a HighByte Intelligence Hub instance stands up an i3X server that simulates live AMR `Locations` data (plus a production-line demo), a quick way to have something for this app to connect to and track without a real AMR fleet.
 
-Importing the config isn't enough on its own: two servers built into Intelligence Hub must also be enabled on its **Settings** page.
+The simulated AMRs, AMR1 and AMR2, run on Intelligence Hub's own MQTT broker. The `Site1AMR1` and `Site1AMR2` pipelines move each one along a path once a second and publish its position to `Site1/AMRs/AMR1` and `Site1/AMRs/AMR2` through the `i3XLocationTracker_MQTT` connection (`mqtt://localhost:1885`). The Lego robots, AMR3 and AMR4, publish to the same broker from their Wi-Fi backpacks. The `AMR1` to `AMR4` i3X objects read their values from those topics, and Write Command's messages go back out through the broker to each robot's command topic, such as `Site1/AMRs/AMR3/Command`.
+
+So two servers built into Intelligence Hub must be enabled on its **Settings** page. The export turns both on and sets the Writes hook below, but check them after importing.
 
 - **MQTT broker:** the robots' Wi-Fi backpacks publish their positions to it and receive commands from it. See [MQTT Broker](https://guide.highbyte.com/release/setup/application_settings/mqtt_broker/) in the HighByte guide. Its default port, 1885, is the one `mqtt_data.py` uses. The backpacks connect without a username, so **Allow Anonymous** must be on, or else give them a broker user.
-- **i3X server:** this app connects to it. See [i3X Server](https://guide.highbyte.com/release/configuration/servers/i3x/) in the HighByte guide. It's served by Intelligence Hub's HTTP server (port 8885 by default) and needs a bearer token. For **Write Command** to reach the robots, a **Writes** pipeline hook must also be set on the i3X Services page.
+- **i3X server:** this app connects to it. See [i3X Server](https://guide.highbyte.com/release/configuration/servers/i3x/) in the HighByte guide. It's served by Intelligence Hub's HTTP server (port 8885 by default) and needs a bearer token (see the API key steps below). For **Write Command** to reach the robots, a **Writes** pipeline hook must also be set on the i3X Services page.
+
+**API key for this app:** the i3X server only accepts requests with a bearer token, and that token is an API key set up on an Intelligence Hub user, such as the administrative user. Following HighByte's [server authentication steps](https://guide.highbyte.com/release/configuration/servers/#authentication):
+
+1. In Intelligence Hub, go to **Manage | Users**.
+2. Select the administrative user (or create a user for i3X access; see [User and API Key Setup](https://guide.highbyte.com/release/configuration/servers/i3x/#user-and-api-key-setup)).
+3. Select **API Keys**, then **New API Key**. Name the key and select **Create**.
+4. Copy the key straight away: Intelligence Hub only shows it once.
+5. In i3X Location Tracker, set **Auth** to **Bearer**, paste the key into **Token / Key** and click **Connect**. The app saves it encrypted, so you only enter it once (the Windows service keeps its own copy, so enter it there too).
 
 > **Note:** this file contains a plaintext database credential and an internal server IP for the demo environment it was exported from. Treat it as sensitive if you didn't intend for it to be public.
 
