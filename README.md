@@ -163,8 +163,8 @@ Everything needed to build and run one Lego Spike Prime AMR. This project runs t
 | CH341 USB-to-serial driver | Connecting the backpack to Windows over USB | [SparkFun's guide](https://learn.sparkfun.com/tutorials/how-to-install-ch340-drivers/windows-710) |
 | Thonny | Loading and editing the backpack code | [thonny.org](https://thonny.org/) |
 | 2.4 GHz Wi-Fi network | The backpack's connection; the ESP8266 has no 5 GHz | Your network |
-| MQTT broker | Passing positions and commands between the robots and the i3X server; set in `mqtt_data.py` (this project uses port 1885) | Your network |
-| HighByte Intelligence Hub 4.5 | The i3X server that turns the MQTT data into `Location` objects ([demo config](#demo-i3x-server-config)) | [HighByte](https://www.highbyte.com/) |
+| MQTT broker | Passing positions and commands between the robots and the i3X server; set in `mqtt_data.py` (this project uses port 1885) | Built into HighByte Intelligence Hub, below |
+| HighByte Intelligence Hub 4.5 | The MQTT broker and the i3X server that turns the MQTT data into `Location` objects ([demo config](#demo-i3x-server-config)) | [HighByte](https://www.highbyte.com/) |
 | .NET 8 SDK and this app | Tracking and commanding the robots in a browser | [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/8.0) |
 
 ### Wi-Fi backpack hardware
