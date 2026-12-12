@@ -125,8 +125,6 @@ So two servers built into Intelligence Hub must be enabled on its **Settings** p
 4. Copy the key straight away: Intelligence Hub only shows it once.
 5. In i3X Location Tracker, set **Auth** to **Bearer**, paste the key into **Token / Key** and click **Connect**. The app saves it encrypted, so you only enter it once (the Windows service keeps its own copy, so enter it there too).
 
-> **Note:** this file contains a plaintext database credential and an internal server IP for the demo environment it was exported from. Treat it as sensitive if you didn't intend for it to be public.
-
 ## Lego Spike Prime AMR code
 
 **Watch the video:** [Lego Spike Prime AMR tracking using i3X Location Tracker](https://youtu.be/q1DXeadbYBo)
