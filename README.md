@@ -110,6 +110,11 @@ Every connection field (Base URL, auth scheme, API key header, type filter, and 
 
 [`intelligencehub-deployment_i3XLocationTracker.json`](https://github.com/glenwirth/HighBytePublic/blob/main/intelligencehub-deployment_i3XLocationTracker.json) is an exported **HighByte Intelligence Hub 4.5** project configuration, hosted in the [HighBytePublic](https://github.com/glenwirth/HighBytePublic) repo. Importing it into a HighByte Intelligence Hub instance stands up an i3X server that simulates live AMR `Locations` data (plus a production-line demo), a quick way to have something for this app to connect to and track without a real AMR fleet.
 
+Importing the config isn't enough on its own: two servers built into Intelligence Hub must also be enabled on its **Settings** page.
+
+- **MQTT broker:** the robots' Wi-Fi backpacks publish their positions to it and receive commands from it. See [MQTT Broker](https://guide.highbyte.com/release/setup/application_settings/mqtt_broker/) in the HighByte guide. Its default port, 1885, is the one `mqtt_data.py` uses. The backpacks connect without a username, so **Allow Anonymous** must be on, or else give them a broker user.
+- **i3X server:** this app connects to it. See [i3X Server](https://guide.highbyte.com/release/configuration/servers/i3x/) in the HighByte guide. It's served by Intelligence Hub's HTTP server (port 8885 by default) and needs a bearer token. For **Write Command** to reach the robots, a **Writes** pipeline hook must also be set on the i3X Services page.
+
 > **Note:** this file contains a plaintext database credential and an internal server IP for the demo environment it was exported from. Treat it as sensitive if you didn't intend for it to be public.
 
 ## Lego Spike Prime AMR code
