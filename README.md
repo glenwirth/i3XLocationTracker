@@ -112,10 +112,11 @@ Every connection field (Base URL, auth scheme, API key header, type filter, and 
 
 The simulated AMRs, AMR1 and AMR2, run on Intelligence Hub's own MQTT broker. The `Site1AMR1` and `Site1AMR2` pipelines move each one along a path once a second and publish its position to `Site1/AMRs/AMR1` and `Site1/AMRs/AMR2` through the `i3XLocationTracker_MQTT` connection (`mqtt://localhost:1885`). The Lego robots, AMR3 and AMR4, publish to the same broker from their Wi-Fi backpacks. The `AMR1` to `AMR4` i3X objects read their values from those topics, and Write Command's messages go back out through the broker to each robot's command topic, such as `Site1/AMRs/AMR3/Command`.
 
-So two servers built into Intelligence Hub must be enabled on its **Settings** page. The export turns both on and sets the Writes hook below, but check them after importing.
+Importing the configuration doesn't change any of Intelligence Hub's settings, so these must be set by hand on its **Settings** page: two built-in servers enabled, and one setting turned off.
 
 - **MQTT broker:** the robots' Wi-Fi backpacks publish their positions to it and receive commands from it. See [MQTT Broker](https://guide.highbyte.com/release/setup/application_settings/mqtt_broker/) in the HighByte guide. Its default port, 1885, is the one `mqtt_data.py` uses. The backpacks connect without a username, so **Allow Anonymous** must be on, or else give them a broker user.
 - **i3X server:** this app connects to it. See [i3X Server](https://guide.highbyte.com/release/configuration/servers/i3x/) in the HighByte guide. It's served by Intelligence Hub's HTTP server (port 8885 by default) and needs a bearer token (see the API key steps below). For **Write Command** to reach the robots, a **Writes** pipeline hook must also be set on the i3X Services page.
+- **HighByte Namespace (turn off):** under **Configuration**, set **Enable HighByte Namespace** to Off. It's on by default, and then Intelligence Hub fills a HighByte node with references to every project item, which also shows up in the i3X hierarchy. Turning it off keeps the i3X server to just your own namespace. See [Configuration](https://guide.highbyte.com/release/setup/application_settings/configuration/) in the HighByte guide.
 
 **API key for this app:** the i3X server only accepts requests with a bearer token, and that token is an API key set up on an Intelligence Hub user, such as the administrative user. Following HighByte's [server authentication steps](https://guide.highbyte.com/release/configuration/servers/#authentication):
 
