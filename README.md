@@ -137,15 +137,24 @@ The backpack is a **Wemos D1 mini-style ESP8266 board**: an ESP-12 module (marke
 
 A cable with a Lego Spike Prime (LPF2) plug is soldered to four of those pins, and its other end plugs into **port A** on the hub. The hub and backpack talk over UART at 115200 baud: `UARTDevice(Port.A, baudrate=115200)` in the Pybricks code and `UART(0, 115200)` (the board's TX and RX pins) in `boot.py`.
 
-| Backpack pin | Wire to Spike Prime port A | Purpose |
-|---|---|---|
-| TX | Pin 5 (ID1) | Data from the backpack to the hub |
-| RX | Pin 6 (ID2) | Data from the hub to the backpack |
-| G | Pin 3 (GND) | Ground |
-| 5V | Pin 4 (3.3V) | Power from the hub |
+The Lego cable has six wires. The backpack uses four of them:
 
-- TX and RX cross over: each side's transmit goes to the other side's receive.
-- The hub's port supplies 3.3V. It goes into the board's 5V pin and through the board's regulator.
+<img src="LegoSpikePrimeAMRIntegrationUsingMQTT/backpack-cable.svg" alt="Chart of the six wires from Spike Prime port A to the Wi-Fi backpack: pins 1 and 2 not connected, pin 3 to G, pin 4 to 5V, pin 5 to RX and pin 6 to TX" width="820">
+
+| Pin | Wire color | Name | What it does | Backpack pin |
+|---|---|---|---|---|
+| 1 | White | M1 | Motor power. Drives a motor's terminal 1; not needed for a serial device. | Not connected |
+| 2 | Black | M2 | Motor power. Drives a motor's terminal 2; not needed for a serial device. | Not connected |
+| 3 | Red | GND | Ground, shared by the hub and the backpack. | G |
+| 4 | Green | VCC | 3.3V power from the hub. | 5V |
+| 5 | Yellow | ID1 | Hub TX: serial data from the hub to the backpack. | RX |
+| 6 | Blue | ID2 | Hub RX: serial data from the backpack to the hub. | TX |
+
+Pin names, functions and wire colors are from the [Pybricks UART device pinout](https://docs.pybricks.com/en/latest/iodevices/uartdevice.html). Pybricks warns to note the connector's orientation when wiring. The colors are for a standard Lego cable; a cable like the one in the photo above may have different colors, so go by pin number.
+
+- TX and RX cross over: the hub's TX (pin 5) goes to the backpack's RX, and the backpack's TX goes to the hub's RX (pin 6).
+- The hub's 3.3V goes into the board's 5V pin and through the board's regulator.
+- M1 and M2 are left unconnected. Pybricks can switch battery power onto them for some devices, which could damage the backpack.
 - The ESP8266's UART0 is shared with the USB port, so it's safest to unplug the backpack from the hub while loading code with Thonny.
 
 > **Note:** `WifiCard/wifi_data.py` contains a plaintext Wi-Fi network name and password, and `mqtt_data.py` an internal broker IP. Change them to match your own network before flashing the backpack.
