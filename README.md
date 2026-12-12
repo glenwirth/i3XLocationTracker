@@ -129,6 +129,44 @@ Every connection field (Base URL, auth scheme, API key header, type filter, and 
     - **Thonny** (`thonny-5.0.1-windows-portable-x64.zip`), from [thonny.org](https://thonny.org/). It's a Python IDE used to set up, configure and edit MicroPython on the ESP8266. The portable version needs no install: unzip it and run `thonny.exe`. In Thonny, choose **MicroPython (ESP8266)** and the backpack's COM port as the interpreter, then open, edit and save `boot.py`, `main.py`, `wifi_data.py` and `mqtt_data.py` on the device.
 - **`MQTTMessages.txt`**: sample MQTT topics and payloads, including the `{"Command":"GO","Color":"BLUE"}` style command messages that the **Write Command** panel sends.
 
+### Bill of materials
+
+Everything needed to build and run one Lego Spike Prime AMR. This project runs two of them, AMR3 and AMR4.
+
+**Hardware, per robot**
+
+| Item | Qty | Used for | Where to get it |
+|---|---|---|---|
+| [LEGO Education SPIKE Prime set](https://education.lego.com/en-us/products/lego-education-spike-prime-set/45678) (45678) | 1 | The hub, battery, motors, force sensor, distance sensor and bricks for the robot's body | LEGO Education |
+| SPIKE Prime motors | 2 | Left and right drive wheels, on ports C and E | In the set |
+| SPIKE Prime force sensor (AMR3) or distance sensor (AMR4) | 1 | The bumper or obstacle sensor, on port F | In the set |
+| LMS line sensor | 1 | Following the line, on port D | [Anton's Mindstorms](https://github.com/AntonsMindstorms/lms-line-sensor) |
+| LMS-LPUP cable | 1 | Connecting the line sensor to the hub | Anton's Mindstorms |
+| Wemos D1 mini-style ESP8266 board | 1 | The Wi-Fi backpack | Electronics suppliers |
+| Cable with a Lego Spike Prime (LPF2) plug | 1 | Connecting the backpack to port A (see [the wiring](#wi-fi-backpack-hardware)) | Any 6-wire LPF2 cable with one end free to solder |
+| USB cable for the backpack | 1 | Loading MicroPython code onto the ESP8266 | Most D1 mini boards take micro-USB |
+
+**Tools and supplies**
+
+| Item | Used for |
+|---|---|
+| Soldering iron and solder | Soldering the Lego cable to the backpack's TX, RX, G and 5V pins |
+| Dark tape or a printed line | The track the robots follow |
+
+**Software and services**
+
+| Item | Used for | Where to get it |
+|---|---|---|
+| Pybricks firmware and editor | Running `amr3_pybricks.py` / `amr4_pybricks.py` on the hub | [pybricks.com](https://pybricks.com/) |
+| `line_sensor_pybricks.py` | The LMS line sensor library the hub code imports | [AntonsMindstorms/lms-line-sensor](https://github.com/AntonsMindstorms/lms-line-sensor) |
+| MicroPython firmware for the ESP8266 | Running the backpack code (`boot.py`, `main.py`) | [micropython.org](https://micropython.org/download/ESP8266_GENERIC/) |
+| CH341 USB-to-serial driver | Connecting the backpack to Windows over USB | [SparkFun's guide](https://learn.sparkfun.com/tutorials/how-to-install-ch340-drivers/windows-710) |
+| Thonny | Loading and editing the backpack code | [thonny.org](https://thonny.org/) |
+| 2.4 GHz Wi-Fi network | The backpack's connection; the ESP8266 has no 5 GHz | Your network |
+| MQTT broker | Passing positions and commands between the robots and the i3X server; set in `mqtt_data.py` (this project uses port 1885) | Your network |
+| HighByte Intelligence Hub 4.5 | The i3X server that turns the MQTT data into `Location` objects ([demo config](#demo-i3x-server-config)) | [HighByte](https://www.highbyte.com/) |
+| .NET 8 SDK and this app | Tracking and commanding the robots in a browser | [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/8.0) |
+
 ### Wi-Fi backpack hardware
 
 <img src="LegoSpikePrimeAMRIntegrationUsingMQTT/wifi-backpack.jpg" alt="Close-up of the Wi-Fi backpack: a Wemos D1 mini-style ESP8266 board with wires soldered to its TX, RX, G and 5V pins" width="360">
