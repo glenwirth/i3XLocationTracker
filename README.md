@@ -129,6 +129,25 @@ Every connection field (Base URL, auth scheme, API key header, type filter, and 
     - **Thonny** (`thonny-5.0.1-windows-portable-x64.zip`), from [thonny.org](https://thonny.org/). It's a Python IDE used to set up, configure and edit MicroPython on the ESP8266. The portable version needs no install: unzip it and run `thonny.exe`. In Thonny, choose **MicroPython (ESP8266)** and the backpack's COM port as the interpreter, then open, edit and save `boot.py`, `main.py`, `wifi_data.py` and `mqtt_data.py` on the device.
 - **`MQTTMessages.txt`**: sample MQTT topics and payloads, including the `{"Command":"GO","Color":"BLUE"}` style command messages that the **Write Command** panel sends.
 
+### Wi-Fi backpack hardware
+
+<img src="LegoSpikePrimeAMRIntegrationUsingMQTT/wifi-backpack.jpg" alt="Close-up of the Wi-Fi backpack: a Wemos D1 mini-style ESP8266 board with wires soldered to its TX, RX, G and 5V pins" width="360">
+
+The backpack is a **Wemos D1 mini-style ESP8266 board**: an ESP-12 module (marked `ESP8266MOD`) on a small board with a USB port and a CH340 USB-to-serial chip, which is why it needs the CH341 driver above. Its pins are labelled TX, RX, D1 to D8, A0, RST, G, 5V and 3V3.
+
+A cable with a Lego Spike Prime (LPF2) plug is soldered to four of those pins, and its other end plugs into **port A** on the hub. The hub and backpack talk over UART at 115200 baud: `UARTDevice(Port.A, baudrate=115200)` in the Pybricks code and `UART(0, 115200)` (the board's TX and RX pins) in `boot.py`.
+
+| Backpack pin | Wire to Spike Prime port A | Purpose |
+|---|---|---|
+| TX | Pin 5 (ID1) | Data from the backpack to the hub |
+| RX | Pin 6 (ID2) | Data from the hub to the backpack |
+| G | Pin 3 (GND) | Ground |
+| 5V | Pin 4 (3.3V) | Power from the hub |
+
+- TX and RX cross over: each side's transmit goes to the other side's receive.
+- The hub's port supplies 3.3V. It goes into the board's 5V pin and through the board's regulator.
+- The ESP8266's UART0 is shared with the USB port, so it's safest to unplug the backpack from the hub while loading code with Thonny.
+
 > **Note:** `WifiCard/wifi_data.py` contains a plaintext Wi-Fi network name and password, and `mqtt_data.py` an internal broker IP. Change them to match your own network before flashing the backpack.
 
 ---
