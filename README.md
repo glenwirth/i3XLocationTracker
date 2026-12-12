@@ -253,3 +253,38 @@ Objects of type `Location` are expected to expose a current value shaped like:
 - The encrypted token is tied to one Windows account and machine, so copying `settings.json` elsewhere won't bring a usable token with it.
 - The 10-minute rolling window and the 8-color palette are set at the top of `wwwroot/app.js`. Objects beyond the eighth are drawn in gray.
 - If the i3X server enforces auth on some endpoints but not others (as some demo servers do), `Connect` may succeed while `Discover` or `Start Tracking` fails with 401. Check the auth scheme and token if that happens.
+
+---
+
+## Appendix: LMS-ESP32 board as an alternative backpack
+
+This project's Wi-Fi backpack is a Wemos D1 mini-style ESP8266 board with a hand-soldered Lego cable. It's cheap, and wiring it yourself is a good lesson in how the hub's port works. If you'd rather not solder, Anton's Mindstorms' [LMS-ESP32 v2.0 board](https://www.antonsmindstorms.com/product/powerful-lms-esp32-board-for-spike-and-mindstorms/) can do the same job. The backpack code in this repo hasn't been ported to it or tested on it; this appendix explains what that would take.
+
+**What the board offers** (from Anton's [product page](https://www.antonsmindstorms.com/product/powerful-lms-esp32-board-for-spike-and-mindstorms/) and [pinout](https://www.antonsmindstorms.com/docs/lms-esp32-v2-pinout/)):
+
+- An ESP32 (ESP32-PICO-V3-02) with Wi-Fi and Bluetooth, pre-flashed with MicroPython 1.24.
+- It plugs straight into a SPIKE Prime port with the included Lego (LPUP) cable, so there's no soldering. With Pybricks, the hub talks to it over UART, the same way this project's hub code talks to the ESP8266 backpack.
+- USB-C for loading code. Anton says no driver is needed, and firmware updates are flashed from Chrome at [firmware.antonsmindstorms.com](https://firmware.antonsmindstorms.com/).
+- It costs about €45, compared with a few dollars for a D1 mini board.
+
+**What would change**
+
+| Part | ESP8266 backpack (this project) | LMS-ESP32 v2.0 |
+|---|---|---|
+| Hub code (`amr3_pybricks.py`, `amr4_pybricks.py`) | `UARTDevice(Port.A, baudrate=115200)` | No change expected |
+| Serial port in `boot.py` | `UART(0, ...)`, shared with USB, so `uos.dupterm` switches the REPL on and off | A separate UART on GPIO 7 and 8, which connect to the hub port; UART0 stays on USB, so the `uos.dupterm` lines can go |
+| Wi-Fi and MQTT in `main.py` | `network` and `umqtt.simple` | The same, if `umqtt.simple` is on the board; if not, copy `umqttsimple.py` onto it |
+| Connection to the hub | Soldered 6-wire Lego cable ([wiring](#wi-fi-backpack-hardware)) | Included Lego cable |
+| Loading code | CH341 driver and Thonny | USB-C with Thonny or [Viper IDE](https://viper-ide.org/) |
+
+The serial port change would look something like this. Anton's own libraries read the hub pins from the board's `lms_esp32` module rather than hard-coding them:
+
+```python
+from lms_esp32 import RX_PIN, TX_PIN
+uart = machine.UART(2, 115200, tx=TX_PIN, rx=RX_PIN, timeout=50)
+```
+
+**Check before relying on it**
+
+- **Power from the hub:** the ESP8266 backpack runs from the port's 3.3V pin. Check in Anton's docs how the LMS-ESP32 is powered from a SPIKE Prime port when it isn't on USB.
+- **MQTT library:** check that `umqtt.simple` is in the board's firmware. Anton's own [MQTT example](https://github.com/antonvh/MQTT-LEGO-LMS-ESP32) copies `umqttsimple.py` onto the board.
