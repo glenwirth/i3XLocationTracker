@@ -154,7 +154,7 @@ Everything needed to build and run one Lego Spike Prime AMR. This project runs t
 | [LEGO Education SPIKE Prime set](https://education.lego.com/en-us/products/lego-education-spike-prime-set/45678) (45678) | 1 | The hub, battery, motors, force sensor, distance sensor and bricks for the robot's body | LEGO Education |
 | SPIKE Prime motors | 2 | Left and right drive wheels, on ports C and E | In the set |
 | SPIKE Prime force sensor (AMR3) or distance sensor (AMR4) | 1 | The bumper or obstacle sensor, on port F | In the set |
-| Wemos D1 mini-style ESP8266 board | 1 | The Wi-Fi backpack | Electronics suppliers |
+| Wemos D1 mini-style ESP8266 board | 1 | The Wi-Fi backpack | [Amazon](https://www.amazon.com/ESP8266-ESP-12-ESP-12F-NodeMcu-Module/dp/B07V84VWSM) |
 | LMS line sensor | 1 | Following the line, on port D | [Anton's Mindstorms](https://github.com/AntonsMindstorms/lms-line-sensor) |
 | LMS-LPUP cable | 2 | One connects the line sensor to the hub; the other is soldered to the backpack and plugs into port A (see [the wiring](#wi-fi-backpack-hardware)) | Anton's Mindstorms |
 | USB cable for the backpack | 1 | Loading MicroPython code onto the ESP8266 | Most D1 mini boards take micro-USB |
