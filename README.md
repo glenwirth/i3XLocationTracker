@@ -154,10 +154,9 @@ Everything needed to build and run one Lego Spike Prime AMR. This project runs t
 | [LEGO Education SPIKE Prime set](https://education.lego.com/en-us/products/lego-education-spike-prime-set/45678) (45678) | 1 | The hub, battery, motors, force sensor, distance sensor and bricks for the robot's body | LEGO Education |
 | SPIKE Prime motors | 2 | Left and right drive wheels, on ports C and E | In the set |
 | SPIKE Prime force sensor (AMR3) or distance sensor (AMR4) | 1 | The bumper or obstacle sensor, on port F | In the set |
-| LMS line sensor | 1 | Following the line, on port D | [Anton's Mindstorms](https://github.com/AntonsMindstorms/lms-line-sensor) |
-| LMS-LPUP cable | 1 | Connecting the line sensor to the hub | Anton's Mindstorms |
 | Wemos D1 mini-style ESP8266 board | 1 | The Wi-Fi backpack | Electronics suppliers |
-| Cable with a Lego Spike Prime (LPF2) plug | 1 | Connecting the backpack to port A (see [the wiring](#wi-fi-backpack-hardware)) | Any 6-wire LPF2 cable with one end free to solder |
+| LMS line sensor | 1 | Following the line, on port D | [Anton's Mindstorms](https://github.com/AntonsMindstorms/lms-line-sensor) |
+| LMS-LPUP cable | 2 | One connects the line sensor to the hub; the other is soldered to the backpack and plugs into port A (see [the wiring](#wi-fi-backpack-hardware)) | Anton's Mindstorms |
 | USB cable for the backpack | 1 | Loading MicroPython code onto the ESP8266 | Most D1 mini boards take micro-USB |
 
 **Tools and supplies**
@@ -187,7 +186,7 @@ Everything needed to build and run one Lego Spike Prime AMR. This project runs t
 
 The backpack is a **Wemos D1 mini-style ESP8266 board**: an ESP-12 module (marked `ESP8266MOD`) on a small board with a USB port and a CH340 USB-to-serial chip, which is why it needs the CH341 driver above. Its pins are labelled TX, RX, D1 to D8, A0, RST, G, 5V and 3V3.
 
-A cable with a Lego Spike Prime (LPF2) plug is soldered to four of those pins, and its other end plugs into **port A** on the hub. The hub and backpack talk over UART at 115200 baud: `UARTDevice(Port.A, baudrate=115200)` in the Pybricks code and `UART(0, 115200)` (the board's TX and RX pins) in `boot.py`.
+One end of an LMS-LPUP cable (a Lego Spike Prime LPF2 cable) is soldered to four of those pins, and its other end plugs into **port A** on the hub. The hub and backpack talk over UART at 115200 baud: `UARTDevice(Port.A, baudrate=115200)` in the Pybricks code and `UART(0, 115200)` (the board's TX and RX pins) in `boot.py`.
 
 The Lego cable has six wires. The backpack uses four of them:
 
