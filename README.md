@@ -8,7 +8,9 @@ Built with Claude Code; the [i3x-mcp](https://www.npmjs.com/package/i3x-mcp) MCP
 
 See [Chat-Transcript.pdf](Chat-Transcript.pdf) for the full conversation this app was designed and built in. It started as a Windows desktop (WPF) app, which was later replaced by this browser version.
 
-![i3X Location Tracker in a browser, streaming AMR1 to AMR4 live with AMR4 hidden from the chart, after sending a STOP command to AMR4](screenshot-web.png)
+**Watch the video:** [Lego Spike Prime AMR tracking using i3X Location Tracker](https://youtu.be/q1DXeadbYBo)
+
+[![Video: Lego Spike Prime AMR tracking using i3X Location Tracker](https://img.youtube.com/vi/q1DXeadbYBo/maxresdefault.jpg)](https://youtu.be/q1DXeadbYBo)
 
 ---
 
@@ -127,10 +129,6 @@ Importing the configuration doesn't change any of Intelligence Hub's settings, s
 5. In i3X Location Tracker, set **Auth** to **Bearer**, paste the key into **Token / Key** and click **Connect**. The app saves it encrypted, so you only enter it once (the Windows service keeps its own copy, so enter it there too).
 
 ## Lego Spike Prime AMR code
-
-**Watch the video:** [Lego Spike Prime AMR tracking using i3X Location Tracker](https://youtu.be/q1DXeadbYBo)
-
-[![Video: Lego Spike Prime AMR tracking using i3X Location Tracker](https://img.youtube.com/vi/q1DXeadbYBo/maxresdefault.jpg)](https://youtu.be/q1DXeadbYBo)
 
 [`LegoSpikePrimeAMRIntegrationUsingMQTT/`](LegoSpikePrimeAMRIntegrationUsingMQTT/) contains the code for physical Lego AMRs that this app can track and command:
 
