@@ -128,6 +128,53 @@ Importing the configuration doesn't change any of Intelligence Hub's settings, s
 4. Copy the key straight away: Intelligence Hub only shows it once.
 5. In i3X Location Tracker, set **Auth** to **Bearer**, paste the key into **Token / Key** and click **Connect**. The app saves it encrypted, so you only enter it once (the Windows service keeps its own copy, so enter it there too).
 
+## Expected object shape
+
+Objects of type `Location` are expected to expose a current value shaped like:
+```json
+{
+  "Timestamp": 1794143297862,
+  "X": 66,
+  "Y": 13,
+  "Z": 0,
+  "Battery": 94,
+  "IsMoving": true,
+  "Product": "NONE"
+}
+```
+`Timestamp` may be epoch milliseconds or an ISO-8601 string; both are handled.
+
+## i3X REST endpoints used
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /info` | Validate the connection; server name/version/capabilities |
+| `GET /objects?typeElementId=...` | Discover objects by type, and list all objects for Write Command |
+| `POST /subscriptions` | Open a subscription |
+| `POST /subscriptions/register` | Register elements to watch |
+| `POST /subscriptions/stream` | Open the SSE push stream |
+| `POST /subscriptions/delete` | Tear down a subscription |
+| `PUT /objects/value` | Write a command payload to an object |
+
+## Project structure
+
+```
+I3XLocationTracker/
+├── I3XLocationTracker.Web/
+│   ├── Program.cs               Web server: settings, i3X calls, live stream to the page
+│   ├── Services/
+│   │   ├── I3xClient.cs         HTTP client for the i3X REST API (info, objects, writes, subscriptions, SSE stream)
+│   │   └── SettingsService.cs   Loads/saves settings.json; DPAPI-encrypts the token
+│   ├── Models/
+│   │   ├── I3xModels.cs         i3X request/response shapes + Location reading parsing
+│   │   └── AppSettings.cs       Saved settings shape
+│   ├── wwwroot/                 Page, styles, and the UI and trajectory chart script (app.js)
+│   └── install-service.ps1 / uninstall-service.ps1   Add or remove the Windows service
+└── LegoSpikePrimeAMRIntegrationUsingMQTT/   Lego AMR hub and Wi-Fi backpack code
+```
+
+---
+
 ## Lego Spike Prime AMR code
 
 [`LegoSpikePrimeAMRIntegrationUsingMQTT/`](LegoSpikePrimeAMRIntegrationUsingMQTT/) contains the code for physical Lego AMRs that this app can track and command:
@@ -207,53 +254,6 @@ Pin names, functions and wire colors are from the [Pybricks UART device pinout](
 - The ESP8266's UART0 is shared with the USB port, so it's safest to unplug the backpack from the hub while loading code with Thonny.
 
 > **Note:** `WifiCard/wifi_data.py` contains a plaintext Wi-Fi network name and password, and `mqtt_data.py` an internal broker IP. Change them to match your own network before flashing the backpack.
-
----
-
-## Project structure
-
-```
-I3XLocationTracker/
-├── I3XLocationTracker.Web/
-│   ├── Program.cs               Web server: settings, i3X calls, live stream to the page
-│   ├── Services/
-│   │   ├── I3xClient.cs         HTTP client for the i3X REST API (info, objects, writes, subscriptions, SSE stream)
-│   │   └── SettingsService.cs   Loads/saves settings.json; DPAPI-encrypts the token
-│   ├── Models/
-│   │   ├── I3xModels.cs         i3X request/response shapes + Location reading parsing
-│   │   └── AppSettings.cs       Saved settings shape
-│   ├── wwwroot/                 Page, styles, and the UI and trajectory chart script (app.js)
-│   └── install-service.ps1 / uninstall-service.ps1   Add or remove the Windows service
-└── LegoSpikePrimeAMRIntegrationUsingMQTT/   Lego AMR hub and Wi-Fi backpack code
-```
-
-### i3X REST endpoints used
-
-| Endpoint | Purpose |
-|---|---|
-| `GET /info` | Validate the connection; server name/version/capabilities |
-| `GET /objects?typeElementId=...` | Discover objects by type, and list all objects for Write Command |
-| `POST /subscriptions` | Open a subscription |
-| `POST /subscriptions/register` | Register elements to watch |
-| `POST /subscriptions/stream` | Open the SSE push stream |
-| `POST /subscriptions/delete` | Tear down a subscription |
-| `PUT /objects/value` | Write a command payload to an object |
-
-### Expected object shape
-
-Objects of type `Location` are expected to expose a current value shaped like:
-```json
-{
-  "Timestamp": 1794143297862,
-  "X": 66,
-  "Y": 13,
-  "Z": 0,
-  "Battery": 94,
-  "IsMoving": true,
-  "Product": "NONE"
-}
-```
-`Timestamp` may be epoch milliseconds or an ISO-8601 string; both are handled.
 
 ---
 
