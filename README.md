@@ -299,3 +299,32 @@ uart = machine.UART(2, 115200, tx=TX_PIN, rx=RX_PIN, timeout=50)
 
 - **Power from the hub:** the ESP8266 backpack runs from the port's 3.3V pin. Check in Anton's docs how the LMS-ESP32 is powered from a SPIKE Prime port when it isn't on USB.
 - **MQTT library:** check that `umqtt.simple` is in the board's firmware. Anton's own [MQTT example](https://github.com/antonvh/MQTT-LEGO-LMS-ESP32) copies `umqttsimple.py` onto the board.
+
+---
+
+## Appendix: Lego Color Sensor versions of the hub code
+
+`ForceSensorAMR_pybricks.py` and `DistanceSensorAMR_pybricks.py` are earlier Pybricks versions of the hub code. They were converted from the SPIKE Prime programs `ForceSensorAMR.llsp` and `DistanceSensorAMR.llsp` in [SimioLLC/LegoSpikePrimeARMIntegrationUsingMQTT](https://github.com/SimioLLC/LegoSpikePrimeARMIntegrationUsingMQTT), and follow the line with the **Lego Color Sensor** from the SPIKE Prime set instead of the LMS line sensor. `ForceSensorAMR_pybricks.py` pairs with this project's `amr3_pybricks.py` (force sensor bumper), and `DistanceSensorAMR_pybricks.py` with `amr4_pybricks.py` (distance sensor).
+
+Both pairs use the same ports (motors on C and E, line sensor on D, bumper or distance sensor on F, backpack on A), the same odometry and the same GO/STOP and RED/BLUE commands. They start stopped and wait for **GO**. What differs:
+
+| | Color Sensor versions | This project (`amr3_pybricks.py`, `amr4_pybricks.py`) |
+|---|---|---|
+| **Line sensor on port D** | Lego Color Sensor, in the SPIKE Prime set | LMS line sensor, connected through an LMS-LPUP cable |
+| **Extra library** | None | `line_sensor_pybricks.py` from [AntonsMindstorms/lms-line-sensor](https://github.com/AntonsMindstorms/lms-line-sensor) |
+| **Line following** | Steers by how far the reflected light is from 50%: `(reflection() - 50) * 2` (force sensor version) or `* 3` (distance sensor version) | Steers by the line's position under the sensor (about -127 to 127), with proportional and derivative gains `KP = 0.6`, `KD = 0.2` |
+| **Losing the line** | No way to tell; keeps steering by the reflection | Keeps the last steering to swing back onto the line |
+| **Calibration** | None | Loads the sensor's saved calibration; pressing a hub button recalibrates |
+| **Hub display** | The robot's name, then an X for STOP and an arrow for GO | The robot's name, then the shape of the line under the sensor |
+| **Name on the display** | `AMR2` (force sensor), `AMR1` (distance sensor) | `AMR3`, `AMR4` |
+| **Message to the backpack** | `{"x": ..., "z": ...}`, built by hand | `{"X", "Y", "Color", "Battery", "Speed"}`, built with `ujson` |
+| **Reply from the backpack** | Takes `x` and `z` from the reply as the robot's new position | Ignores any position in the reply; the hub's own odometry is the position |
+| **Force sensor pressed** | Stops the wheels and ends the program | Sets the speed to 0 and keeps running and reporting, so **GO** starts it again |
+| **Obstacle within 4 cm** | Stops the wheels; if the obstacle stays for about 500 loops, ends the program | Stops steering and, after about 500 loops, sets the speed to 0 and keeps running, so **GO** starts it again |
+| **Left motor** | Set up as counterclockwise, so forward is a positive speed | Run with a negative speed, and its wheel distance negated in the odometry |
+
+**Choosing between them**
+
+- **Color Sensor versions:** need nothing beyond the SPIKE Prime set, the backpack and its cable. The Color Sensor only sees one spot, so they follow the edge of the line, and they can lose it on tight curves.
+- **LMS line sensor versions:** cost an LMS line sensor and a second LMS-LPUP cable, plus the library. They see across the line, so they steer more smoothly and recover when they drift off it.
+- **Messages:** Use the hub code that matches the backpack and the Intelligence Hub pipelines. The Color Sensor versions send lowercase `x` and `z` and expect a position back, so the topics and fields in this project's demo configuration won't match them without changes.
