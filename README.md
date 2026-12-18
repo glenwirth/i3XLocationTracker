@@ -179,7 +179,7 @@ I3XLocationTracker/
 
 [`LegoSpikePrimeAMRIntegrationUsingMQTT/`](LegoSpikePrimeAMRIntegrationUsingMQTT/) contains the code for physical Lego AMRs that this app can track and command:
 
-- **`Pybricks/`**: the **Lego Spike Prime [Pybricks](https://pybricks.com/) Python code** for the hub (`amr3_pybricks.py`, `amr4_pybricks.py`). It drives the motors and sensors and talks to the Wi-Fi backpack over UART on port A.
+- **`Pybricks/`**: the **Lego Spike Prime [Pybricks](https://pybricks.com/) Python code** for the hub (`amr3_pybricks.py`, `amr4_pybricks.py`). The folder also has Lego Color Sensor versions, `arm3_color_sensor_pybricks.py` and `arm4_color_sensor_pybricks.py` (see [the appendix](#appendix-lego-color-sensor-versions-of-the-hub-code)). It drives the motors and sensors and talks to the Wi-Fi backpack over UART on port A.
   Each robot follows a line with an **LMS line sensor** on port D, connected through an LMS-LPUP cable. The code imports its library, which isn't included in the repo: download `line_sensor_pybricks.py` from [AntonsMindstorms/lms-line-sensor](https://github.com/AntonsMindstorms/lms-line-sensor) and add it to the same Pybricks project, or the program won't start. Press any hub button while it runs to recalibrate the sensor. If a robot steers away from the line instead of along it, set `LINE_DIRECTION = -1`.
 - **`WifiCard/`**: the **ESP8266 Wi-Fi Backpack MicroPython code** (`boot.py`, `main.py`). It joins Wi-Fi, then bridges the hub to an MQTT broker. It publishes position and status, and subscribes to `Site1/AMRs/AMR1/Command`. Wi-Fi and broker settings are in `wifi_data.py` and `mqtt_data.py`.
   - **Reference:** much of the information behind this code came from [acceber1473/ThingWorxAnalytics](https://github.com/acceber1473/ThingWorxAnalytics), which connects Lego Spike Prime robots to PTC ThingWorx over MQTT using an ESP8266 Wi-Fi backpack. It includes setup steps for the ESP8266.
@@ -304,7 +304,7 @@ uart = machine.UART(2, 115200, tx=TX_PIN, rx=RX_PIN, timeout=50)
 
 ## Appendix: Lego Color Sensor versions of the hub code
 
-`ForceSensorAMR_pybricks.py` and `DistanceSensorAMR_pybricks.py` are earlier Pybricks versions of the hub code. They were converted from the SPIKE Prime programs `ForceSensorAMR.llsp` and `DistanceSensorAMR.llsp` in [SimioLLC/LegoSpikePrimeARMIntegrationUsingMQTT](https://github.com/SimioLLC/LegoSpikePrimeARMIntegrationUsingMQTT), and follow the line with the **Lego Color Sensor** from the SPIKE Prime set instead of the LMS line sensor. `ForceSensorAMR_pybricks.py` pairs with this project's `amr3_pybricks.py` (force sensor bumper), and `DistanceSensorAMR_pybricks.py` with `amr4_pybricks.py` (distance sensor).
+[`arm3_color_sensor_pybricks.py`](LegoSpikePrimeAMRIntegrationUsingMQTT/Pybricks/arm3_color_sensor_pybricks.py) and [`arm4_color_sensor_pybricks.py`](LegoSpikePrimeAMRIntegrationUsingMQTT/Pybricks/arm4_color_sensor_pybricks.py), in the same `Pybricks/` folder, are earlier Pybricks versions of the hub code. They follow the line with the **Lego Color Sensor** from the SPIKE Prime set instead of the LMS line sensor. `arm3_color_sensor_pybricks.py` pairs with `amr3_pybricks.py` (force sensor bumper), and `arm4_color_sensor_pybricks.py` with `amr4_pybricks.py` (distance sensor).
 
 Both pairs use the same ports (motors on C and E, line sensor on D, bumper or distance sensor on F, backpack on A), the same odometry and the same GO/STOP and RED/BLUE commands. They start stopped and wait for **GO**. What differs:
 
@@ -316,7 +316,7 @@ Both pairs use the same ports (motors on C and E, line sensor on D, bumper or di
 | **Losing the line** | No way to tell; keeps steering by the reflection | Keeps the last steering to swing back onto the line |
 | **Calibration** | None | Loads the sensor's saved calibration; pressing a hub button recalibrates |
 | **Hub display** | The robot's name, then an X for STOP and an arrow for GO | The robot's name, then the shape of the line under the sensor |
-| **Name on the display** | `AMR2` (force sensor), `AMR1` (distance sensor) | `AMR3`, `AMR4` |
+| **Name on the display** | `AMR2` (arm3), `AMR1` (arm4) | `AMR3`, `AMR4` |
 | **Message to the backpack** | `{"x": ..., "z": ...}`, built by hand | `{"X", "Y", "Color", "Battery", "Speed"}`, built with `ujson` |
 | **Reply from the backpack** | Takes `x` and `z` from the reply as the robot's new position | Ignores any position in the reply; the hub's own odometry is the position |
 | **Force sensor pressed** | Stops the wheels and ends the program | Sets the speed to 0 and keeps running and reporting, so **GO** starts it again |
