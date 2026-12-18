@@ -126,7 +126,7 @@ To remove it, run `uninstall-service.ps1` the same way.
 
 ## Demo i3X server config
 
-[`intelligencehub-deployment_i3XLocationTracker.json`](https://github.com/glenwirth/HighBytePublic/blob/main/intelligencehub-deployment_i3XLocationTracker.json) is an exported **HighByte Intelligence Hub 4.5** project configuration, hosted in the [HighBytePublic](https://github.com/glenwirth/HighBytePublic) repo. Importing it into a HighByte Intelligence Hub instance stands up an i3X server that simulates live AMR `Locations` data (plus a production-line demo), a quick way to have something for this app to connect to and track without a real AMR fleet.
+[`intelligencehub-deployment_i3XLocationTracker.json`](https://github.com/glenwirth/HighBytePublic/blob/main/intelligencehub-deployment_i3XLocationTracker.json) is an exported **HighByte Intelligence Hub 4.5** project configuration, hosted in the [HighBytePublic](https://github.com/glenwirth/HighBytePublic) repo. Importing it into a HighByte Intelligence Hub instance stands up an i3X server that simulates live AMR Location data, a quick way to have something for this app to connect to and track without a real AMR fleet.
 
 The simulated AMRs, AMR1 and AMR2, run on Intelligence Hub's own MQTT broker. The `Site1AMR1` and `Site1AMR2` pipelines move each one along a path once a second and publish its position to `Site1/AMRs/AMR1` and `Site1/AMRs/AMR2` through the `i3XLocationTracker_MQTT` connection (`mqtt://localhost:1885`). The Lego robots, AMR3 and AMR4, publish to the same broker from their Wi-Fi backpacks. The `AMR1` to `AMR4` i3X objects read their values from those topics, and Write Command's messages go back out through the broker to each robot's command topic, such as `Site1/AMRs/AMR3/Command`.
 
