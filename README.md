@@ -31,7 +31,7 @@ Settings are remembered automatically, so there's nothing to save manually.
 
 ### Connection
 - Connects to an i3X server over its versioned REST API. You only enter the server's Base URL (default `http://localhost:8885`; `http://` is assumed if left off); the app adds `/data/v1/login` to log in and `/i3x/v1` for i3X.
-- Logs in with an Intelligence Hub username (default `administrator`) and password through `POST /data/v1/login` and uses the returned `access_token` as the bearer token for every i3X call. Leave the password blank for a server that needs no login.
+- Logs in with an Intelligence Hub username (default `administrator`) and password through `POST /data/v1/login` and uses the returned `access_token` as the bearer token for every i3X call. Leave the password blank if the user has none, or for a server that needs no login.
 - When the access token expires or is refused, the app logs in again by itself, including while tracking.
 - `Connect` checks the login, then validates the server via `GET /info` and reports its name and spec version.
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1e1e1e">
   <title>i3X Location Tracker</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <main class="app">
@@ -14,7 +14,7 @@
       <div class="row">
         <label>Base URL: <input id="baseUrl" class="w-xl" spellcheck="false" title="Your Intelligence Hub server, such as http://localhost:8885; the login and i3X paths are added to it"></label>
         <label>Username: <input id="username" class="w-m" autocomplete="off" autocapitalize="none" spellcheck="false" title="Your Intelligence Hub username"></label>
-        <label>Password: <input id="password" type="password" class="w-l" autocomplete="off" title="Your Intelligence Hub password; leave blank for a server that needs no login"></label>
+        <label>Password: <input id="password" type="password" class="w-l" autocomplete="off" title="Your Intelligence Hub password; leave blank if your user has none"></label>
         <button id="connect">Connect</button>
       </div>
     </section>
@@ -77,6 +77,6 @@
       </div>
     </section>
   </main>
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

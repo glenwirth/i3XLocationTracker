@@ -33,6 +33,10 @@ app.MapGet("/api/settings", () => ToDto(SettingsService.Load()));
 
 app.MapPut("/api/settings", (SettingsUpdate u) =>
 {
+    // This page always sends a password, even if blank. Without one, it's an old copy from the browser's cache.
+    if (u.Password is null)
+        return Results.BadRequest(new { error = "Your browser is showing an old copy of this page. Press Ctrl+F5 to reload it." });
+
     var (saved, savedPassword) = SettingsService.Load();
     var settings = new AppSettings
     {
@@ -45,8 +49,8 @@ app.MapPut("/api/settings", (SettingsUpdate u) =>
     };
     // Never send a saved password to a different server: changing the address means entering it again.
     var keptPassword = SameServer(saved.BaseUrl, settings.BaseUrl) ? savedPassword : "";
-    SettingsService.Save(settings, string.IsNullOrEmpty(u.Password) ? keptPassword : u.Password);
-    return ToDto(SettingsService.Load());
+    SettingsService.Save(settings, u.Password.Length == 0 ? keptPassword : u.Password);
+    return Results.Ok(ToDto(SettingsService.Load()));
 });
 
 // ----- i3X calls, made server-side with the saved connection settings -----
@@ -56,7 +60,7 @@ app.MapPost("/api/connect", (CancellationToken ct) => CallI3x(async client =>
     // Log in afresh, so a changed username or password is always checked.
     await HubLogin.ForgetTokenAsync(ct);
     var info = await client.GetInfoAsync(ct);
-    // Servers answer /info without a login, so with no password also check that the objects can be read.
+    // Servers answer /info without a login, so after a refused blank password check that the objects can be read.
     if (string.IsNullOrEmpty(SettingsService.Load().Password)) await client.GetObjectsAsync(null, ct);
     return Results.Ok(new { info.ServerName, info.SpecVersion });
 }));

@@ -73,6 +73,8 @@ public static class HubLogin
                     "Username/password login is turned off in Intelligence Hub. Enable Allow Login Authentication in its HTTP Server settings.");
             case HttpStatusCode.NotFound:
                 throw new LoginRejectedException($"No login found at {url}. Check the Base URL.");
+            case >= HttpStatusCode.BadRequest and < HttpStatusCode.InternalServerError:
+                throw new LoginRejectedException($"The login at {url} was refused: HTTP {(int)resp.StatusCode} {resp.ReasonPhrase}.");
         }
         resp.EnsureSuccessStatusCode();
 
@@ -89,31 +91,38 @@ public static class HubLogin
     }
 }
 
-/// <summary>Adds the access token to each i3X request, and logs in again once if the server refuses it.</summary>
+/// <summary>
+/// Adds the access token to each i3X request, and logs in again once if the server refuses it. A blank password
+/// is still tried, since a user may have none. If that login is refused, requests go without credentials, for
+/// servers that need no login.
+/// </summary>
 public sealed class HubLoginHandler(string baseUrl, string username, string password) : DelegatingHandler(new HttpClientHandler())
 {
+    private LoginRejectedException? _blankPasswordRefused;
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
-        var token = await HubLogin.GetTokenAsync(baseUrl, username, password, null, ct).ConfigureAwait(false);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        string? token = null;
+        if (_blankPasswordRefused == null)
+        {
+            try
+            {
+                token = await HubLogin.GetTokenAsync(baseUrl, username, password, null, ct).ConfigureAwait(false);
+            }
+            catch (LoginRejectedException ex) when (password.Length == 0)
+            {
+                _blankPasswordRefused = ex;
+            }
+        }
+
+        if (token != null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         var response = await base.SendAsync(request, ct).ConfigureAwait(false);
         if (response.StatusCode != HttpStatusCode.Unauthorized) return response;
 
         response.Dispose();
+        if (token == null) throw _blankPasswordRefused!;
         token = await HubLogin.GetTokenAsync(baseUrl, username, password, token, ct).ConfigureAwait(false);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await base.SendAsync(request, ct).ConfigureAwait(false);
-    }
-}
-
-/// <summary>Sends no credentials, and says a password is needed if the server asks for a login.</summary>
-public sealed class NoLoginHandler() : DelegatingHandler(new HttpClientHandler())
-{
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
-    {
-        var response = await base.SendAsync(request, ct).ConfigureAwait(false);
-        if (response.StatusCode != HttpStatusCode.Unauthorized) return response;
-        response.Dispose();
-        throw new LoginRejectedException("This server needs a login. Enter your password and click Connect.");
     }
 }
