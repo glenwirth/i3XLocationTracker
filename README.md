@@ -86,6 +86,10 @@ Every connection field (Base URL, auth scheme, API key header, type filter, and 
 
 ## Run it
 
+First install HighByte Intelligence Hub. See [Installation](https://guide.highbyte.com/release/setup/installation/) in the HighByte guide.
+
+Then run this app:
+
 ```bash
 dotnet run --project I3XLocationTracker.Web
 ```
