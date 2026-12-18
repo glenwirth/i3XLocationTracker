@@ -18,7 +18,11 @@ if (string.IsNullOrEmpty(builder.Configuration["urls"])) builder.WebHost.UseUrls
 
 var app = builder.Build();
 app.UseDefaultFiles();
-app.UseStaticFiles();
+// Browsers must check for a newer copy each time, or after an update they can mix an old script with a new page.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = file => file.Context.Response.Headers.CacheControl = "no-cache",
+});
 
 var streamRetryDelay = TimeSpan.FromSeconds(3);
 var sseJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
