@@ -14,30 +14,6 @@ See [Chat-Transcript.pdf](Chat-Transcript.pdf) for the full conversation this ap
 
 ---
 
-## Run it
-
-```bash
-dotnet run --project I3XLocationTracker.Web
-```
-
-Then open <http://localhost:5085>, or `http://<this-computer's-IP>:5085` from another computer or a phone on the same network. Windows Firewall must allow inbound TCP port 5085.
-
-> **This is a test program.** It is open to the whole network over plain HTTP with no login. Anyone who can reach port 5085 can change the connection settings and use **Write Command to move physical robots**, so only run it on a network you trust.
-
-### Run as a Windows service
-
-To keep the app running without a logged-in user, run this from an **administrator** PowerShell in the repo folder. Run it again to update the service after code changes.
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\I3XLocationTracker.Web\install-service.ps1
-```
-
-It builds the app, installs it to `C:\Program Files\I3X Location Tracker Web`, and registers the `I3XLocationTrackerWeb` service to start with Windows and restart on failure.
-
-The service runs as the low-privilege LocalService account, so it keeps its own settings and token, separate from yours. The first time, open the page, set Auth to Bearer, enter the token and click **Connect**. Port 5085 must be free, so stop any copy started with `dotnet run` first.
-
-To remove it, run `uninstall-service.ps1` the same way.
-
 ## Using the app
 
 1. **i3X Connection**: enter the i3X base URL, pick an auth scheme, and (if needed) the token/key. Click **Connect**.
@@ -107,6 +83,30 @@ Every connection field (Base URL, auth scheme, API key header, type filter, and 
 
 - Windows with the .NET 8 SDK (or the ASP.NET Core 8 Runtime to run a published build). Windows is required because the token is encrypted with Windows DPAPI.
 - An i3X server reachable over HTTP(S) (tested against a local HighByte Intelligence Hub instance at `http://localhost:8885/i3x/v1`).
+
+## Run it
+
+```bash
+dotnet run --project I3XLocationTracker.Web
+```
+
+Then open <http://localhost:5085>, or `http://<this-computer's-IP>:5085` from another computer or a phone on the same network. Windows Firewall must allow inbound TCP port 5085.
+
+> **This is a test program.** It is open to the whole network over plain HTTP with no login. Anyone who can reach port 5085 can change the connection settings and use **Write Command to move physical robots**, so only run it on a network you trust.
+
+### Run as a Windows service
+
+To keep the app running without a logged-in user, run this from an **administrator** PowerShell in the repo folder. Run it again to update the service after code changes.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\I3XLocationTracker.Web\install-service.ps1
+```
+
+It builds the app, installs it to `C:\Program Files\I3X Location Tracker Web`, and registers the `I3XLocationTrackerWeb` service to start with Windows and restart on failure.
+
+The service runs as the low-privilege LocalService account, so it keeps its own settings and token, separate from yours. The first time, open the page, set Auth to Bearer, enter the token and click **Connect**. Port 5085 must be free, so stop any copy started with `dotnet run` first.
+
+To remove it, run `uninstall-service.ps1` the same way.
 
 ## Demo i3X server config
 
@@ -267,6 +267,35 @@ Pin names, functions and wire colors are from the [Pybricks UART device pinout](
 
 ---
 
+## Appendix: Lego Color Sensor versions of the hub code
+
+[`arm3_color_sensor_pybricks.py`](LegoSpikePrimeAMRIntegrationUsingMQTT/Pybricks/arm3_color_sensor_pybricks.py) and [`arm4_color_sensor_pybricks.py`](LegoSpikePrimeAMRIntegrationUsingMQTT/Pybricks/arm4_color_sensor_pybricks.py), in the same `Pybricks/` folder, are earlier Pybricks versions of the hub code. They follow the line with the **Lego Color Sensor** from the SPIKE Prime set instead of the LMS line sensor. `arm3_color_sensor_pybricks.py` pairs with `amr3_pybricks.py` (force sensor bumper), and `arm4_color_sensor_pybricks.py` with `amr4_pybricks.py` (distance sensor).
+
+Both pairs use the same ports (motors on C and E, line sensor on D, bumper or distance sensor on F, backpack on A), the same odometry and the same GO/STOP and RED/BLUE commands. They start stopped and wait for **GO**. What differs:
+
+| | Color Sensor versions | This project (`amr3_pybricks.py`, `amr4_pybricks.py`) |
+|---|---|---|
+| **Line sensor on port D** | Lego Color Sensor, in the SPIKE Prime set | LMS line sensor, connected through an LMS-LPUP cable |
+| **Extra library** | None | `line_sensor_pybricks.py` from [AntonsMindstorms/lms-line-sensor](https://github.com/AntonsMindstorms/lms-line-sensor) |
+| **Line following** | Steers by how far the reflected light is from 50%: `(reflection() - 50) * 2` (force sensor version) or `* 3` (distance sensor version) | Steers by the line's position under the sensor (about -127 to 127), with proportional and derivative gains `KP = 0.6`, `KD = 0.2` |
+| **Losing the line** | No way to tell; keeps steering by the reflection | Keeps the last steering to swing back onto the line |
+| **Calibration** | None | Loads the sensor's saved calibration; pressing a hub button recalibrates |
+| **Hub display** | The robot's name, then an X for STOP and an arrow for GO | The robot's name, then the shape of the line under the sensor |
+| **Name on the display** | `AMR2` (arm3), `AMR1` (arm4) | `AMR3`, `AMR4` |
+| **Message to the backpack** | `{"x": ..., "z": ...}`, built by hand | `{"X", "Y", "Color", "Battery", "Speed"}`, built with `ujson` |
+| **Reply from the backpack** | Takes `x` and `z` from the reply as the robot's new position | Ignores any position in the reply; the hub's own odometry is the position |
+| **Force sensor pressed** | Stops the wheels and ends the program | Sets the speed to 0 and keeps running and reporting, so **GO** starts it again |
+| **Obstacle within 4 cm** | Stops the wheels; if the obstacle stays for about 500 loops, ends the program | Stops steering and, after about 500 loops, sets the speed to 0 and keeps running, so **GO** starts it again |
+| **Left motor** | Set up as counterclockwise, so forward is a positive speed | Run with a negative speed, and its wheel distance negated in the odometry |
+
+**Choosing between them**
+
+- **Color Sensor versions:** need nothing beyond the SPIKE Prime set, the backpack and its cable. The Color Sensor only sees one spot, so they follow the edge of the line, and they can lose it on tight curves.
+- **LMS line sensor versions:** cost an LMS line sensor and a second LMS-LPUP cable, plus the library. They see across the line, so they steer more smoothly and recover when they drift off it.
+- **Messages:** Use the hub code that matches the backpack and the Intelligence Hub pipelines. The Color Sensor versions send lowercase `x` and `z` and expect a position back, so the topics and fields in this project's demo configuration won't match them without changes.
+
+---
+
 ## Appendix: LMS-ESP32 board as an alternative backpack
 
 This project's Wi-Fi backpack is a Wemos D1 mini-style ESP8266 board with a hand-soldered Lego cable. It's cheap, and wiring it yourself is a good lesson in how the hub's port works. If you'd rather not solder, Anton's Mindstorms' [LMS-ESP32 v2.0 board](https://www.antonsmindstorms.com/product/powerful-lms-esp32-board-for-spike-and-mindstorms/) can do the same job. The backpack code in this repo hasn't been ported to it or tested on it; this appendix explains what that would take.
@@ -299,32 +328,3 @@ uart = machine.UART(2, 115200, tx=TX_PIN, rx=RX_PIN, timeout=50)
 
 - **Power from the hub:** the ESP8266 backpack runs from the port's 3.3V pin. Check in Anton's docs how the LMS-ESP32 is powered from a SPIKE Prime port when it isn't on USB.
 - **MQTT library:** check that `umqtt.simple` is in the board's firmware. Anton's own [MQTT example](https://github.com/antonvh/MQTT-LEGO-LMS-ESP32) copies `umqttsimple.py` onto the board.
-
----
-
-## Appendix: Lego Color Sensor versions of the hub code
-
-[`arm3_color_sensor_pybricks.py`](LegoSpikePrimeAMRIntegrationUsingMQTT/Pybricks/arm3_color_sensor_pybricks.py) and [`arm4_color_sensor_pybricks.py`](LegoSpikePrimeAMRIntegrationUsingMQTT/Pybricks/arm4_color_sensor_pybricks.py), in the same `Pybricks/` folder, are earlier Pybricks versions of the hub code. They follow the line with the **Lego Color Sensor** from the SPIKE Prime set instead of the LMS line sensor. `arm3_color_sensor_pybricks.py` pairs with `amr3_pybricks.py` (force sensor bumper), and `arm4_color_sensor_pybricks.py` with `amr4_pybricks.py` (distance sensor).
-
-Both pairs use the same ports (motors on C and E, line sensor on D, bumper or distance sensor on F, backpack on A), the same odometry and the same GO/STOP and RED/BLUE commands. They start stopped and wait for **GO**. What differs:
-
-| | Color Sensor versions | This project (`amr3_pybricks.py`, `amr4_pybricks.py`) |
-|---|---|---|
-| **Line sensor on port D** | Lego Color Sensor, in the SPIKE Prime set | LMS line sensor, connected through an LMS-LPUP cable |
-| **Extra library** | None | `line_sensor_pybricks.py` from [AntonsMindstorms/lms-line-sensor](https://github.com/AntonsMindstorms/lms-line-sensor) |
-| **Line following** | Steers by how far the reflected light is from 50%: `(reflection() - 50) * 2` (force sensor version) or `* 3` (distance sensor version) | Steers by the line's position under the sensor (about -127 to 127), with proportional and derivative gains `KP = 0.6`, `KD = 0.2` |
-| **Losing the line** | No way to tell; keeps steering by the reflection | Keeps the last steering to swing back onto the line |
-| **Calibration** | None | Loads the sensor's saved calibration; pressing a hub button recalibrates |
-| **Hub display** | The robot's name, then an X for STOP and an arrow for GO | The robot's name, then the shape of the line under the sensor |
-| **Name on the display** | `AMR2` (arm3), `AMR1` (arm4) | `AMR3`, `AMR4` |
-| **Message to the backpack** | `{"x": ..., "z": ...}`, built by hand | `{"X", "Y", "Color", "Battery", "Speed"}`, built with `ujson` |
-| **Reply from the backpack** | Takes `x` and `z` from the reply as the robot's new position | Ignores any position in the reply; the hub's own odometry is the position |
-| **Force sensor pressed** | Stops the wheels and ends the program | Sets the speed to 0 and keeps running and reporting, so **GO** starts it again |
-| **Obstacle within 4 cm** | Stops the wheels; if the obstacle stays for about 500 loops, ends the program | Stops steering and, after about 500 loops, sets the speed to 0 and keeps running, so **GO** starts it again |
-| **Left motor** | Set up as counterclockwise, so forward is a positive speed | Run with a negative speed, and its wheel distance negated in the odometry |
-
-**Choosing between them**
-
-- **Color Sensor versions:** need nothing beyond the SPIKE Prime set, the backpack and its cable. The Color Sensor only sees one spot, so they follow the edge of the line, and they can lose it on tight curves.
-- **LMS line sensor versions:** cost an LMS line sensor and a second LMS-LPUP cable, plus the library. They see across the line, so they steer more smoothly and recover when they drift off it.
-- **Messages:** Use the hub code that matches the backpack and the Intelligence Hub pipelines. The Color Sensor versions send lowercase `x` and `z` and expect a position back, so the topics and fields in this project's demo configuration won't match them without changes.
