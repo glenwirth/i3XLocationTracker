@@ -144,6 +144,7 @@ async function connect() {
     setStatus("Connecting…");
     const saved = await saveSettings($("password").value);
     $("baseUrl").value = saved.baseUrl;
+    $("username").value = saved.username;
     const info = await api("POST", "/api/connect");
     state.connected = true;
     setStatus(`Connected to ${info.serverName ?? $("baseUrl").value} (spec ${info.specVersion ?? "?"}).`);

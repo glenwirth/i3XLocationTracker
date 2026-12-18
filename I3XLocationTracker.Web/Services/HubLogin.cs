@@ -105,3 +105,15 @@ public sealed class HubLoginHandler(string baseUrl, string username, string pass
         return await base.SendAsync(request, ct).ConfigureAwait(false);
     }
 }
+
+/// <summary>Sends no credentials, and says a password is needed if the server asks for a login.</summary>
+public sealed class NoLoginHandler() : DelegatingHandler(new HttpClientHandler())
+{
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        var response = await base.SendAsync(request, ct).ConfigureAwait(false);
+        if (response.StatusCode != HttpStatusCode.Unauthorized) return response;
+        response.Dispose();
+        throw new LoginRejectedException("This server needs a login. Enter your password and click Connect.");
+    }
+}

@@ -50,4 +50,4 @@ Start-Service -Name $serviceName
 
 Write-Host ''
 Write-Host 'Service installed and running. Open http://localhost:5085'
-Write-Host 'First time only: enter your Intelligence Hub username and password, then click Connect.'
+Write-Host 'First time only: enter your Intelligence Hub password (and username, if not administrator), then click Connect.'

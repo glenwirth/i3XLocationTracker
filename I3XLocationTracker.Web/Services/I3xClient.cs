@@ -27,7 +27,7 @@ public sealed class I3xClient : IDisposable
 
     private readonly string _apiUrl;
 
-    /// <summary>Logs in with the username and password; a blank username sends no credentials, for servers that need none.</summary>
+    /// <summary>Logs in with the username and password; a blank password sends no credentials, for servers that need none.</summary>
     public I3xClient(string baseUrl, string username, string password)
     {
         if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
@@ -37,8 +37,8 @@ public sealed class I3xClient : IDisposable
         _http = new HttpClient(CreateHandler()) { Timeout = TimeSpan.FromSeconds(15) };
         _streamHttp = new HttpClient(CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
 
-        HttpMessageHandler CreateHandler() => string.IsNullOrWhiteSpace(username)
-            ? new HttpClientHandler()
+        HttpMessageHandler CreateHandler() => string.IsNullOrEmpty(password)
+            ? new NoLoginHandler()
             : new HubLoginHandler(baseUrl, username, password);
     }
 

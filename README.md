@@ -16,7 +16,7 @@ See [Chat-Transcript.pdf](Chat-Transcript.pdf) for the full conversation this ap
 
 ## Using the app
 
-1. **i3X Connection**: enter your Intelligence Hub server's base URL, such as `http://localhost:8885`, and your Intelligence Hub username and password. Click **Connect**.
+1. **i3X Connection**: the Base URL defaults to `http://localhost:8885` and the username to `administrator`; change them if yours differ. Enter your Intelligence Hub password and click **Connect**.
 2. **Location Objects**: adjust the type filter if needed (default `type:Location`), then click **Discover**.
 3. Click **Start Tracking** to open the subscription and begin streaming. The table and trajectory chart update live.
 4. Uncheck an object's box in the first column to hide its line on the chart without stopping its data. The box in the column header shows or hides all of them at once.
@@ -30,8 +30,8 @@ Settings are remembered automatically, so there's nothing to save manually.
 ## Features
 
 ### Connection
-- Connects to an i3X server over its versioned REST API. You only enter the server's Base URL (default `http://localhost:8885`); the app adds `/data/v1/login` to log in and `/i3x/v1` for i3X.
-- Logs in with an Intelligence Hub username and password through `POST /data/v1/login` and uses the returned `access_token` as the bearer token for every i3X call. Leave the username blank for a server that needs no login.
+- Connects to an i3X server over its versioned REST API. You only enter the server's Base URL (default `http://localhost:8885`; `http://` is assumed if left off); the app adds `/data/v1/login` to log in and `/i3x/v1` for i3X.
+- Logs in with an Intelligence Hub username (default `administrator`) and password through `POST /data/v1/login` and uses the returned `access_token` as the bearer token for every i3X call. Leave the password blank for a server that needs no login.
 - When the access token expires or is refused, the app logs in again by itself, including while tracking.
 - `Connect` checks the login, then validates the server via `GET /info` and reports its name and spec version.
 
@@ -110,7 +110,7 @@ powershell -ExecutionPolicy Bypass -File .\I3XLocationTracker.Web\install-servic
 
 It builds the app, installs it to `C:\Program Files\I3X Location Tracker Web`, and registers the `I3XLocationTrackerWeb` service to start with Windows and restart on failure.
 
-The service runs as the low-privilege LocalService account, so it keeps its own settings and password, separate from yours. The first time, open the page, enter your Intelligence Hub username and password and click **Connect**. Port 5085 must be free, so stop any copy started with `dotnet run` first.
+The service runs as the low-privilege LocalService account, so it keeps its own settings and password, separate from yours. The first time, open the page, enter your Intelligence Hub password (and username, if it isn't `administrator`) and click **Connect**. Port 5085 must be free, so stop any copy started with `dotnet run` first.
 
 To remove it, run `uninstall-service.ps1` the same way.
 
@@ -187,7 +187,7 @@ I3XLocationTracker/
 - The Windows service keeps its settings and password under `C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\I3XLocationTracker`.
 - The encrypted password is tied to one Windows account and machine, so copying `settings.json` elsewhere won't bring a usable password with it.
 - The 10-minute rolling window and the 8-color palette are set at the top of `wwwroot/app.js`. Objects beyond the eighth are drawn in gray.
-- If `Connect` works but `Discover` or `Start Tracking` fails with 401, the username is blank or Intelligence Hub isn't accepting that user's access token for i3X.
+- If `Connect` works but `Discover` or `Start Tracking` fails with 401, Intelligence Hub isn't accepting that user's access token for i3X.
 
 ---
 

@@ -40,7 +40,7 @@ app.MapPut("/api/settings", (SettingsUpdate u) =>
         WriteColor = u.WriteColor,
     };
     // Never send a saved password to a different server: changing the address means entering it again.
-    var keptPassword = SameServer(saved.BaseUrl, u.BaseUrl) ? savedPassword : "";
+    var keptPassword = SameServer(saved.BaseUrl, settings.BaseUrl) ? savedPassword : "";
     SettingsService.Save(settings, string.IsNullOrEmpty(u.Password) ? keptPassword : u.Password);
     return ToDto(SettingsService.Load());
 });
@@ -52,6 +52,8 @@ app.MapPost("/api/connect", (CancellationToken ct) => CallI3x(async client =>
     // Log in afresh, so a changed username or password is always checked.
     await HubLogin.ForgetTokenAsync(ct);
     var info = await client.GetInfoAsync(ct);
+    // Servers answer /info without a login, so with no password also check that the objects can be read.
+    if (string.IsNullOrEmpty(SettingsService.Load().Password)) await client.GetObjectsAsync(null, ct);
     return Results.Ok(new { info.ServerName, info.SpecVersion });
 }));
 
