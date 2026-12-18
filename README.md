@@ -191,7 +191,17 @@ I3XLocationTracker/
 
 ---
 
-## Lego Spike Prime AMR code
+## Notes & limitations
+
+- HighByte i3X tokens begin with `i3X.`, which is part of the token. Without it the server answers `401 Unauthorized`.
+- The Windows service keeps its settings and token under `C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\I3XLocationTracker`.
+- The encrypted token is tied to one Windows account and machine, so copying `settings.json` elsewhere won't bring a usable token with it.
+- The 10-minute rolling window and the 8-color palette are set at the top of `wwwroot/app.js`. Objects beyond the eighth are drawn in gray.
+- If the i3X server enforces auth on some endpoints but not others (as some demo servers do), `Connect` may succeed while `Discover` or `Start Tracking` fails with 401. Check the auth scheme and token if that happens.
+
+---
+
+## Appendix: Lego Spike Prime AMR code
 
 [`LegoSpikePrimeAMRIntegrationUsingMQTT/`](LegoSpikePrimeAMRIntegrationUsingMQTT/) contains the code for physical Lego AMRs that this app can track and command:
 
@@ -270,16 +280,6 @@ Pin names, functions and wire colors are from the [Pybricks UART device pinout](
 - The ESP8266's UART0 is shared with the USB port, so it's safest to unplug the backpack from the hub while loading code with Thonny.
 
 > **Note:** `WifiCard/wifi_data.py` contains a plaintext Wi-Fi network name and password, and `mqtt_data.py` an internal broker IP. Change them to match your own network before flashing the backpack.
-
----
-
-## Notes & limitations
-
-- HighByte i3X tokens begin with `i3X.`, which is part of the token. Without it the server answers `401 Unauthorized`.
-- The Windows service keeps its settings and token under `C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\I3XLocationTracker`.
-- The encrypted token is tied to one Windows account and machine, so copying `settings.json` elsewhere won't bring a usable token with it.
-- The 10-minute rolling window and the 8-color palette are set at the top of `wwwroot/app.js`. Objects beyond the eighth are drawn in gray.
-- If the i3X server enforces auth on some endpoints but not others (as some demo servers do), `Connect` may succeed while `Discover` or `Start Tracking` fails with 401. Check the auth scheme and token if that happens.
 
 ---
 
