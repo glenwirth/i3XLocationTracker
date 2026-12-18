@@ -12,16 +12,9 @@
     <section class="panel">
       <h2>i3X Connection</h2>
       <div class="row">
-        <label>Base URL: <input id="baseUrl" class="w-xl" spellcheck="false"></label>
-        <label>Auth:
-          <select id="authScheme">
-            <option>None</option>
-            <option>Bearer</option>
-            <option>ApiKey</option>
-          </select>
-        </label>
-        <label>Token / Key: <input id="token" type="password" class="w-l" autocomplete="off"></label>
-        <label>API key header: <input id="apiKeyHeader" class="w-m" spellcheck="false"></label>
+        <label>Base URL: <input id="baseUrl" class="w-xl" spellcheck="false" title="Your Intelligence Hub server, such as http://localhost:8885; the login and i3X paths are added to it"></label>
+        <label>Username: <input id="username" class="w-m" autocomplete="off" autocapitalize="none" spellcheck="false" title="Your Intelligence Hub username; leave blank for a server that needs no login"></label>
+        <label>Password: <input id="password" type="password" class="w-l" autocomplete="off"></label>
         <button id="connect">Connect</button>
       </div>
     </section>

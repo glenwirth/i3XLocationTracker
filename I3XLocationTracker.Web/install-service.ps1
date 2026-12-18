@@ -1,6 +1,6 @@
 #Requires -RunAsAdministrator
 # Builds the web app and installs (or updates) it as an automatically starting Windows service.
-# It runs as LocalService, so it keeps its own settings and token, separate from your Windows account's.
+# It runs as LocalService, so it keeps its own settings and password, separate from your Windows account's.
 
 $ErrorActionPreference = 'Stop'
 
@@ -50,4 +50,4 @@ Start-Service -Name $serviceName
 
 Write-Host ''
 Write-Host 'Service installed and running. Open http://localhost:5085'
-Write-Host 'First time only: set Auth to Bearer, enter the token, then click Connect.'
+Write-Host 'First time only: enter your Intelligence Hub username and password, then click Connect.'

@@ -9,13 +9,6 @@ using I3XLocationTracker.Models;
 
 namespace I3XLocationTracker.Services;
 
-public enum I3xAuthScheme
-{
-    None,
-    Bearer,
-    ApiKey
-}
-
 /// <summary>
 /// Minimal client for the i3X REST API (https://github.com/cesmii/i3X spec).
 /// Talks directly to the i3X server's HTTP endpoints (not through MCP).
@@ -29,31 +22,29 @@ public sealed class I3xClient : IDisposable
     // the way a normal short-lived request would.
     private readonly HttpClient _streamHttp;
 
-    public string BaseUrl { get; }
+    /// <summary>Where i3X lives on the Intelligence Hub server.</summary>
+    public const string ApiPath = "/i3x/v1";
 
-    public I3xClient(string baseUrl, I3xAuthScheme authScheme, string? token, string apiKeyHeader)
+    private readonly string _apiUrl;
+
+    /// <summary>Logs in with the username and password; a blank username sends no credentials, for servers that need none.</summary>
+    public I3xClient(string baseUrl, string username, string password)
     {
-        BaseUrl = baseUrl.TrimEnd('/');
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-        _streamHttp = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            throw new ArgumentException("The Base URL must be a full address, such as http://localhost:8885.");
 
-        foreach (var client in new[] { _http, _streamHttp })
-        {
-            switch (authScheme)
-            {
-                case I3xAuthScheme.Bearer when !string.IsNullOrWhiteSpace(token):
-                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-                    break;
-                case I3xAuthScheme.ApiKey when !string.IsNullOrWhiteSpace(token):
-                    client.DefaultRequestHeaders.Add(string.IsNullOrWhiteSpace(apiKeyHeader) ? "X-API-Key" : apiKeyHeader, token);
-                    break;
-            }
-        }
+        _apiUrl = baseUrl + ApiPath;
+        _http = new HttpClient(CreateHandler()) { Timeout = TimeSpan.FromSeconds(15) };
+        _streamHttp = new HttpClient(CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
+
+        HttpMessageHandler CreateHandler() => string.IsNullOrWhiteSpace(username)
+            ? new HttpClientHandler()
+            : new HubLoginHandler(baseUrl, username, password);
     }
 
     public async Task<I3xInfoResponse> GetInfoAsync(CancellationToken ct = default)
     {
-        using var resp = await _http.GetAsync($"{BaseUrl}/info", ct).ConfigureAwait(false);
+        using var resp = await _http.GetAsync($"{_apiUrl}/info", ct).ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
         var info = await resp.Content.ReadFromJsonAsync<I3xInfoResponse>(JsonOptions, ct).ConfigureAwait(false);
         return info ?? new I3xInfoResponse();
@@ -65,7 +56,7 @@ public sealed class I3xClient : IDisposable
     /// </summary>
     public async Task<List<I3xObjectInfo>> GetObjectsAsync(string? typeElementId, CancellationToken ct = default)
     {
-        var url = $"{BaseUrl}/objects";
+        var url = $"{_apiUrl}/objects";
         if (!string.IsNullOrWhiteSpace(typeElementId))
             url += $"?typeElementId={Uri.EscapeDataString(typeElementId)}";
 
@@ -74,7 +65,7 @@ public sealed class I3xClient : IDisposable
         if (!string.IsNullOrWhiteSpace(typeElementId) && result.Count == 0)
         {
             // Fallback: some servers don't support the filter param — filter client-side instead.
-            var all = await GetObjectsRawAsync($"{BaseUrl}/objects", ct).ConfigureAwait(false);
+            var all = await GetObjectsRawAsync($"{_apiUrl}/objects", ct).ConfigureAwait(false);
             result = all.Where(o =>
                     string.Equals(o.TypeElementId, typeElementId, StringComparison.OrdinalIgnoreCase) ||
                     (o.TypeElementId?.EndsWith(typeElementId, StringComparison.OrdinalIgnoreCase) ?? false))
@@ -106,7 +97,7 @@ public sealed class I3xClient : IDisposable
             },
         };
 
-        using var resp = await _http.PutAsJsonAsync($"{BaseUrl}/objects/value", request, JsonOptions, ct).ConfigureAwait(false);
+        using var resp = await _http.PutAsJsonAsync($"{_apiUrl}/objects/value", request, JsonOptions, ct).ConfigureAwait(false);
         var body = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
 
         WriteValueResponse? parsed = null;
@@ -136,7 +127,7 @@ public sealed class I3xClient : IDisposable
     public async Task<string> CreateSubscriptionAsync(string clientId, string? displayName, CancellationToken ct = default)
     {
         var request = new CreateSubscriptionRequest { ClientId = clientId, DisplayName = displayName };
-        using var resp = await _http.PostAsJsonAsync($"{BaseUrl}/subscriptions", request, JsonOptions, ct).ConfigureAwait(false);
+        using var resp = await _http.PostAsJsonAsync($"{_apiUrl}/subscriptions", request, JsonOptions, ct).ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
         var parsed = await resp.Content.ReadFromJsonAsync<CreateSubscriptionResponse>(JsonOptions, ct).ConfigureAwait(false);
         var subscriptionId = parsed?.Result?.SubscriptionId;
@@ -156,7 +147,7 @@ public sealed class I3xClient : IDisposable
             ElementIds = elementIds.ToList(),
             MaxDepth = maxDepth,
         };
-        using var resp = await _http.PostAsJsonAsync($"{BaseUrl}/subscriptions/register", request, JsonOptions, ct).ConfigureAwait(false);
+        using var resp = await _http.PostAsJsonAsync($"{_apiUrl}/subscriptions/register", request, JsonOptions, ct).ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
         var parsed = await resp.Content.ReadFromJsonAsync<RegisterResponse>(JsonOptions, ct).ConfigureAwait(false);
         if (parsed is { Success: false })
@@ -170,7 +161,7 @@ public sealed class I3xClient : IDisposable
     public async IAsyncEnumerable<List<SubscriptionUpdate>> StreamUpdatesAsync(
         string clientId, string subscriptionId, [EnumeratorCancellation] CancellationToken ct = default)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{BaseUrl}/subscriptions/stream")
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{_apiUrl}/subscriptions/stream")
         {
             Content = JsonContent.Create(new StreamRequest { ClientId = clientId, SubscriptionId = subscriptionId }, options: JsonOptions),
         };
@@ -222,7 +213,7 @@ public sealed class I3xClient : IDisposable
         try
         {
             var request = new DeleteSubscriptionsRequest { ClientId = clientId, SubscriptionIds = new List<string> { subscriptionId } };
-            using var resp = await _http.PostAsJsonAsync($"{BaseUrl}/subscriptions/delete", request, JsonOptions, ct).ConfigureAwait(false);
+            using var resp = await _http.PostAsJsonAsync($"{_apiUrl}/subscriptions/delete", request, JsonOptions, ct).ConfigureAwait(false);
         }
         catch
         {

@@ -1,5 +1,5 @@
 #Requires -RunAsAdministrator
-# Stops and removes the Windows service and its installed files. The saved settings and token are removed
+# Stops and removes the Windows service and its installed files. The saved settings and password are removed
 # only if you also delete C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\I3XLocationTracker.
 
 $ErrorActionPreference = 'Stop'

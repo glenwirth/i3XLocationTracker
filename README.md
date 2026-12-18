@@ -16,7 +16,7 @@ See [Chat-Transcript.pdf](Chat-Transcript.pdf) for the full conversation this ap
 
 ## Using the app
 
-1. **i3X Connection**: enter the i3X base URL, pick an auth scheme, and (if needed) the token/key. Click **Connect**.
+1. **i3X Connection**: enter your Intelligence Hub server's base URL, such as `http://localhost:8885`, and your Intelligence Hub username and password. Click **Connect**.
 2. **Location Objects**: adjust the type filter if needed (default `type:Location`), then click **Discover**.
 3. Click **Start Tracking** to open the subscription and begin streaming. The table and trajectory chart update live.
 4. Uncheck an object's box in the first column to hide its line on the chart without stopping its data. The box in the column header shows or hides all of them at once.
@@ -30,9 +30,10 @@ Settings are remembered automatically, so there's nothing to save manually.
 ## Features
 
 ### Connection
-- Connects to any i3X server over its versioned REST API (default `http://localhost:8885/i3x/v1`).
-- Auth schemes: **None**, **Bearer** token, or **API key** (with a configurable header name, default `X-API-Key`).
-- `Connect` validates the server via `GET /info` and reports its name and spec version.
+- Connects to an i3X server over its versioned REST API. You only enter the server's Base URL (default `http://localhost:8885`); the app adds `/data/v1/login` to log in and `/i3x/v1` for i3X.
+- Logs in with an Intelligence Hub username and password through `POST /data/v1/login` and uses the returned `access_token` as the bearer token for every i3X call. Leave the username blank for a server that needs no login.
+- When the access token expires or is refused, the app logs in again by itself, including while tracking.
+- `Connect` checks the login, then validates the server via `GET /info` and reports its name and spec version.
 
 ### Discovery
 - `Discover` calls `GET /objects` filtered by a configurable **type filter** (default `type:Location`) to find every matching object.
@@ -68,20 +69,21 @@ The **Write Command** panel sends a JSON payload to any object, addressed by its
 ### Works on phones
 On a phone or narrow window the page rearranges itself: fields stack full-width with larger tap targets, and the table keeps the checkboxes, Name, X, Y, Product, Battery and Status, hiding Element Id, Moving and Last Update. The chart fills the width; tap a point to see its details and tap empty space to hide them.
 
-### Settings and token
-Every connection field (Base URL, auth scheme, API key header, type filter, and the token/key itself) and the Write Command choices are saved automatically to:
+### Settings and password
+The connection fields (Base URL, username and type filter) and the Write Command choices are saved automatically, and the password when you click **Connect**, to:
 ```
 %AppData%\I3XLocationTracker\settings.json
 ```
 - Saves are **debounced** (400ms) so a burst of keystrokes becomes one save, and are written atomically (write-to-temp then replace) so a crash mid-save can't corrupt the file.
-- **The token/key is never written in plain text.** It's encrypted with Windows DPAPI for the Windows account the server runs under, so only that account on that machine can read it.
-- **The token stays on the server.** The page can replace it, but can never read it back.
+- **The password is never written in plain text.** It's encrypted with Windows DPAPI for the Windows account the server runs under, so only that account on that machine can read it.
+- **The password is never sent back to the page.** The page can replace it, but can never read it back. Changing the Base URL to a different server clears it, so it's never sent to a server you didn't enter it for.
+- **The access token is kept in memory only**, on the server.
 
 ---
 
 ## Requirements
 
-- Windows with the .NET 8 SDK (or the ASP.NET Core 8 Runtime to run a published build). Windows is required because the token is encrypted with Windows DPAPI.
+- Windows with the .NET 8 SDK (or the ASP.NET Core 8 Runtime to run a published build). Windows is required because the password is encrypted with Windows DPAPI.
 - An i3X server reachable over HTTP(S) (tested against a local HighByte Intelligence Hub instance at `http://localhost:8885/i3x/v1`).
 
 ## Run it
@@ -108,7 +110,7 @@ powershell -ExecutionPolicy Bypass -File .\I3XLocationTracker.Web\install-servic
 
 It builds the app, installs it to `C:\Program Files\I3X Location Tracker Web`, and registers the `I3XLocationTrackerWeb` service to start with Windows and restart on failure.
 
-The service runs as the low-privilege LocalService account, so it keeps its own settings and token, separate from yours. The first time, open the page, set Auth to Bearer, enter the token and click **Connect**. Port 5085 must be free, so stop any copy started with `dotnet run` first.
+The service runs as the low-privilege LocalService account, so it keeps its own settings and password, separate from yours. The first time, open the page, enter your Intelligence Hub username and password and click **Connect**. Port 5085 must be free, so stop any copy started with `dotnet run` first.
 
 To remove it, run `uninstall-service.ps1` the same way.
 
@@ -118,19 +120,14 @@ To remove it, run `uninstall-service.ps1` the same way.
 
 The simulated AMRs, AMR1 and AMR2, run on Intelligence Hub's own MQTT broker. The `Site1AMR1` and `Site1AMR2` pipelines move each one along a path once a second and publish its position to `Site1/AMRs/AMR1` and `Site1/AMRs/AMR2` through the `i3XLocationTracker_MQTT` connection (`mqtt://localhost:1885`). The Lego robots, AMR3 and AMR4, publish to the same broker from their Wi-Fi backpacks. The `AMR1` to `AMR4` i3X objects read their values from those topics, and Write Command's messages go back out through the broker to each robot's command topic, such as `Site1/AMRs/AMR3/Command`.
 
-Importing the configuration doesn't change any of Intelligence Hub's settings, so these must be set by hand on its **Settings** page: two built-in servers enabled, and one setting turned off.
+Importing the configuration doesn't change any of Intelligence Hub's settings, so these must be set by hand on its **Settings** page: two built-in servers and username/password login enabled, and one setting turned off.
 
 - **MQTT broker:** the robots' Wi-Fi backpacks publish their positions to it and receive commands from it. See [MQTT Broker](https://guide.highbyte.com/release/setup/application_settings/mqtt_broker/) in the HighByte guide. Its default port, 1885, is the one `mqtt_data.py` uses. The backpacks connect without a username, so **Allow Anonymous** must be on, or else give them a broker user.
-- **i3X server:** this app connects to it. See [i3X Server](https://guide.highbyte.com/release/configuration/servers/i3x/) in the HighByte guide. It's served by Intelligence Hub's HTTP server (port 8885 by default) and needs a bearer token (see the API key steps below). For **Write Command** to reach the robots, ensure that the **Writes** [pipeline hook](https://guide.highbyte.com/release/configuration/servers/i3x/#pipeline-hooks) is set to `i3XWrites_MQTTTopic` on the i3X Services page (reached from **i3X** in the main menu). The configuration import should add it, along with the pipeline itself: it turns each write's element ID into an MQTT topic, such as `Site1.AMRs.AMR3` into `Site1/AMRs/AMR3/Command`, and publishes the command there.
+- **i3X server:** this app connects to it. See [i3X Server](https://guide.highbyte.com/release/configuration/servers/i3x/) in the HighByte guide. It's served by Intelligence Hub's HTTP server (port 8885 by default) and needs a login (see the next item). For **Write Command** to reach the robots, ensure that the **Writes** [pipeline hook](https://guide.highbyte.com/release/configuration/servers/i3x/#pipeline-hooks) is set to `i3XWrites_MQTTTopic` on the i3X Services page (reached from **i3X** in the main menu). The configuration import should add it, along with the pipeline itself: it turns each write's element ID into an MQTT topic, such as `Site1.AMRs.AMR3` into `Site1/AMRs/AMR3/Command`, and publishes the command there.
+- **Allow Login Authentication (turn on):** this app logs in with a username and password, which Intelligence Hub doesn't allow by default. Turn this on in the **HTTP Server** settings. See [HTTP Server](https://guide.highbyte.com/release/setup/application_settings/http_server/) in the HighByte guide.
 - **HighByte Namespace (turn off):** under **Configuration**, set **Enable HighByte Namespace** to Off. It's on by default, and then Intelligence Hub fills a HighByte node with references to every project item, which also shows up in the i3X hierarchy. Turning it off keeps the i3X server to just your own namespace. See [Configuration](https://guide.highbyte.com/release/setup/application_settings/configuration/) in the HighByte guide.
 
-**API key for this app:** the i3X server only accepts requests with a bearer token, and that token is an API key set up on an Intelligence Hub user, such as the administrative user. Following HighByte's [server authentication steps](https://guide.highbyte.com/release/configuration/servers/#authentication):
-
-1. In Intelligence Hub, go to **Manage | Users**.
-2. Select the administrative user (or create a user for i3X access; see [User and API Key Setup](https://guide.highbyte.com/release/configuration/servers/i3x/#user-and-api-key-setup)).
-3. Select **API Keys**, then **New API Key**. Name the key and select **Create**.
-4. Copy the key straight away: Intelligence Hub only shows it once.
-5. In i3X Location Tracker, set **Auth** to **Bearer**, paste the key into **Token / Key** and click **Connect**. The app saves it encrypted, so you only enter it once (the Windows service keeps its own copy, so enter it there too).
+**Login for this app:** use the username and password of an Intelligence Hub user that has access to i3X, such as the administrative user. Enter them in i3X Location Tracker and click **Connect**. The app saves the password encrypted, so you only enter it once (the Windows service keeps its own copy, so enter it there too). No API key is needed.
 
 ## Expected object shape
 
@@ -150,8 +147,11 @@ Objects of type `Location` are expected to expose a current value shaped like:
 
 ## i3X REST endpoints used
 
+The i3X paths below are under `/i3x/v1` on the Base URL.
+
 | Endpoint | Purpose |
 |---|---|
+| `POST /data/v1/login` | Log in to Intelligence Hub for an access token (directly under the Base URL; not part of i3X) |
 | `GET /info` | Validate the connection; server name/version/capabilities |
 | `GET /objects?typeElementId=...` | Discover objects by type, and list all objects for Write Command |
 | `POST /subscriptions` | Open a subscription |
@@ -167,8 +167,9 @@ I3XLocationTracker/
 ├── I3XLocationTracker.Web/
 │   ├── Program.cs               Web server: settings, i3X calls, live stream to the page
 │   ├── Services/
+│   │   ├── HubLogin.cs          Logs in to Intelligence Hub and adds the access token to i3X calls
 │   │   ├── I3xClient.cs         HTTP client for the i3X REST API (info, objects, writes, subscriptions, SSE stream)
-│   │   └── SettingsService.cs   Loads/saves settings.json; DPAPI-encrypts the token
+│   │   └── SettingsService.cs   Loads/saves settings.json; DPAPI-encrypts the password
 │   ├── Models/
 │   │   ├── I3xModels.cs         i3X request/response shapes + Location reading parsing
 │   │   └── AppSettings.cs       Saved settings shape
@@ -181,11 +182,12 @@ I3XLocationTracker/
 
 ## Notes & limitations
 
-- HighByte i3X tokens begin with `i3X.`, which is part of the token. Without it the server answers `401 Unauthorized`.
-- The Windows service keeps its settings and token under `C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\I3XLocationTracker`.
-- The encrypted token is tied to one Windows account and machine, so copying `settings.json` elsewhere won't bring a usable token with it.
+- Login uses HighByte's own `/data/v1/login`, which isn't part of the i3X standard, so i3X servers from other vendors only work if they need no login and serve i3X at `/i3x/v1`.
+- Over an `http://` Base URL the password is sent to Intelligence Hub unencrypted, and so is the password you type into this page. Keep both on a network you trust.
+- The Windows service keeps its settings and password under `C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\I3XLocationTracker`.
+- The encrypted password is tied to one Windows account and machine, so copying `settings.json` elsewhere won't bring a usable password with it.
 - The 10-minute rolling window and the 8-color palette are set at the top of `wwwroot/app.js`. Objects beyond the eighth are drawn in gray.
-- If the i3X server enforces auth on some endpoints but not others (as some demo servers do), `Connect` may succeed while `Discover` or `Start Tracking` fails with 401. Check the auth scheme and token if that happens.
+- If `Connect` works but `Discover` or `Start Tracking` fails with 401, the username is blank or Intelligence Hub isn't accepting that user's access token for i3X.
 
 ---
 

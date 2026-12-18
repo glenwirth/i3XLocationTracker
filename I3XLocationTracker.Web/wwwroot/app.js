@@ -10,7 +10,7 @@ const OVERFLOW_COLOR = "#9aa0a6";
 const ROLLING_WINDOW_MS = 10 * 60 * 1000;
 const SAVE_DEBOUNCE_MS = 400;
 
-const SETTINGS_FIELDS = ["baseUrl", "authScheme", "apiKeyHeader", "typeFilter", "writeElementId", "writeCommand", "writeColor"];
+const SETTINGS_FIELDS = ["baseUrl", "username", "typeFilter", "writeElementId", "writeCommand", "writeColor"];
 
 const state = {
   connected: false,
@@ -37,8 +37,8 @@ async function api(method, path, body) {
 
 // ----- Settings -----
 
-function showTokenState(hasToken) {
-  $("token").placeholder = hasToken ? "Saved. Type to replace" : "";
+function showPasswordState(hasPassword) {
+  $("password").placeholder = hasPassword ? "Saved. Type to replace" : "";
 }
 
 async function loadSettings() {
@@ -46,7 +46,7 @@ async function loadSettings() {
   for (const field of SETTINGS_FIELDS) $(field).value = saved[field];
   if (!$("writeCommand").value) $("writeCommand").value = "STOP";
   if (!$("writeColor").value) $("writeColor").value = "NONE";
-  showTokenState(saved.hasToken);
+  showPasswordState(saved.hasPassword);
   rebuildPayload();
   updateButtons();
 }
@@ -60,13 +60,15 @@ function showSaveError(error) {
   setStatus(`Couldn't save settings: ${error.message}`);
 }
 
-async function saveSettings() {
+// The password is only sent by Connect; saving while it's being typed would store half of it.
+async function saveSettings(password = "") {
   clearTimeout(state.saveTimer);
-  const update = { token: $("token").value };
+  const update = { password };
   for (const field of SETTINGS_FIELDS) update[field] = $(field).value;
   const saved = await api("PUT", "/api/settings", update);
-  if (update.token && $("token").value === update.token) $("token").value = "";
-  showTokenState(saved.hasToken);
+  if (password && $("password").value === password) $("password").value = "";
+  showPasswordState(saved.hasPassword);
+  return saved;
 }
 
 // ----- Connect / discover -----
@@ -140,7 +142,8 @@ async function connect() {
   updateButtons();
   try {
     setStatus("Connecting…");
-    await saveSettings();
+    const saved = await saveSettings($("password").value);
+    $("baseUrl").value = saved.baseUrl;
     const info = await api("POST", "/api/connect");
     state.connected = true;
     setStatus(`Connected to ${info.serverName ?? $("baseUrl").value} (spec ${info.specVersion ?? "?"}).`);
@@ -621,6 +624,7 @@ function renderLegend() {
 // ----- Wiring -----
 
 $("connect").addEventListener("click", connect);
+$("password").addEventListener("keydown", event => { if (event.key === "Enter") connect(); });
 $("discover").addEventListener("click", discover);
 $("start").addEventListener("click", startTracking);
 $("stop").addEventListener("click", stopTracking);
@@ -630,7 +634,7 @@ $("clearHistory").addEventListener("click", clearHistory);
 // A partly checked box turns everything on first, the usual select-all behavior.
 $("trackAll").addEventListener("change", () => setAllTracked($("trackAll").checked));
 
-for (const id of ["baseUrl", "authScheme", "token", "apiKeyHeader", "typeFilter"]) {
+for (const id of ["baseUrl", "username", "typeFilter"]) {
   $(id).addEventListener("input", scheduleSave);
 }
 for (const id of ["writeCommand", "writeColor"]) {

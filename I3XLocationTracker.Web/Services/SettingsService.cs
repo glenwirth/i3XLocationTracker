@@ -8,12 +8,12 @@ namespace I3XLocationTracker.Services;
 
 /// <summary>
 /// Loads/saves the connection dialog's fields to %AppData%\I3XLocationTracker\settings.json.
-/// The token/key is encrypted at rest with Windows DPAPI (current-user scope) — it is never written to disk in plain text.
+/// The password is encrypted at rest with Windows DPAPI (current-user scope) — it is never written to disk in plain text.
 /// </summary>
 public static class SettingsService
 {
     // Binds the encrypted blob to this app + purpose so it can't be swapped in from elsewhere; not a secret itself.
-    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("I3XLocationTracker.token.v1");
+    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("I3XLocationTracker.password.v1");
 
     private static readonly string SettingsDirectory =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "I3XLocationTracker");
@@ -22,14 +22,14 @@ public static class SettingsService
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
-    public static (AppSettings Settings, string Token) Load()
+    public static (AppSettings Settings, string Password) Load()
     {
         try
         {
             if (!File.Exists(SettingsPath)) return (new AppSettings(), "");
             var json = File.ReadAllText(SettingsPath);
             var settings = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
-            return (settings, DecryptToken(settings.ProtectedToken));
+            return (settings, DecryptPassword(settings.ProtectedPassword));
         }
         catch
         {
@@ -38,11 +38,11 @@ public static class SettingsService
         }
     }
 
-    public static void Save(AppSettings settings, string token)
+    public static void Save(AppSettings settings, string password)
     {
         try
         {
-            settings.ProtectedToken = EncryptToken(token);
+            settings.ProtectedPassword = EncryptPassword(password);
             Directory.CreateDirectory(SettingsDirectory);
             var json = JsonSerializer.Serialize(settings, JsonOptions);
 
@@ -57,24 +57,24 @@ public static class SettingsService
         }
     }
 
-    private static string EncryptToken(string token)
+    private static string EncryptPassword(string password)
     {
-        if (string.IsNullOrEmpty(token)) return "";
-        var protectedBytes = ProtectedData.Protect(Encoding.UTF8.GetBytes(token), Entropy, DataProtectionScope.CurrentUser);
+        if (string.IsNullOrEmpty(password)) return "";
+        var protectedBytes = ProtectedData.Protect(Encoding.UTF8.GetBytes(password), Entropy, DataProtectionScope.CurrentUser);
         return Convert.ToBase64String(protectedBytes);
     }
 
-    private static string DecryptToken(string protectedToken)
+    private static string DecryptPassword(string protectedPassword)
     {
-        if (string.IsNullOrEmpty(protectedToken)) return "";
+        if (string.IsNullOrEmpty(protectedPassword)) return "";
         try
         {
-            var bytes = ProtectedData.Unprotect(Convert.FromBase64String(protectedToken), Entropy, DataProtectionScope.CurrentUser);
+            var bytes = ProtectedData.Unprotect(Convert.FromBase64String(protectedPassword), Entropy, DataProtectionScope.CurrentUser);
             return Encoding.UTF8.GetString(bytes);
         }
         catch (CryptographicException)
         {
-            // Encrypted by a different user/machine (or the file was hand-edited) — treat as no saved token.
+            // Encrypted by a different user/machine (or the file was hand-edited) — treat as no saved password.
             return "";
         }
         catch (FormatException)

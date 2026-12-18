@@ -23,24 +23,25 @@ app.UseStaticFiles();
 var streamRetryDelay = TimeSpan.FromSeconds(3);
 var sseJson = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 
-// ----- Settings (the token never leaves the server) -----
+// ----- Settings (the password is never sent back to the page) -----
 
 app.MapGet("/api/settings", () => ToDto(SettingsService.Load()));
 
 app.MapPut("/api/settings", (SettingsUpdate u) =>
 {
-    var (_, savedToken) = SettingsService.Load();
+    var (saved, savedPassword) = SettingsService.Load();
     var settings = new AppSettings
     {
         BaseUrl = u.BaseUrl,
-        AuthScheme = u.AuthScheme,
-        ApiKeyHeader = u.ApiKeyHeader,
+        Username = u.Username,
         TypeFilter = u.TypeFilter,
         WriteElementId = u.WriteElementId,
         WriteCommand = u.WriteCommand,
         WriteColor = u.WriteColor,
     };
-    SettingsService.Save(settings, string.IsNullOrEmpty(u.Token) ? savedToken : u.Token);
+    // Never send a saved password to a different server: changing the address means entering it again.
+    var keptPassword = SameServer(saved.BaseUrl, u.BaseUrl) ? savedPassword : "";
+    SettingsService.Save(settings, string.IsNullOrEmpty(u.Password) ? keptPassword : u.Password);
     return ToDto(SettingsService.Load());
 });
 
@@ -48,6 +49,8 @@ app.MapPut("/api/settings", (SettingsUpdate u) =>
 
 app.MapPost("/api/connect", (CancellationToken ct) => CallI3x(async client =>
 {
+    // Log in afresh, so a changed username or password is always checked.
+    await HubLogin.ForgetTokenAsync(ct);
     var info = await client.GetInfoAsync(ct);
     return Results.Ok(new { info.ServerName, info.SpecVersion });
 }));
@@ -108,6 +111,11 @@ app.MapGet("/api/stream", async (string[] id, HttpContext context) =>
                 }
                 await Send("status", "Stream closed by server; reconnecting…");
             }
+            catch (LoginRejectedException ex)
+            {
+                await Send("fatal", $"Streaming stopped: {ex.Message}");
+                return;
+            }
             catch (Exception ex) when (ex is not OperationCanceledException && !ct.IsCancellationRequested)
             {
                 await Send("status", $"Stream error: {ex.Message} — reconnecting…");
@@ -130,10 +138,13 @@ app.Run();
 
 static I3xClient CreateClient()
 {
-    var (settings, token) = SettingsService.Load();
-    var scheme = Enum.TryParse<I3xAuthScheme>(settings.AuthScheme, out var parsed) ? parsed : I3xAuthScheme.None;
-    return new I3xClient(settings.BaseUrl, scheme, token, settings.ApiKeyHeader);
+    var (settings, password) = SettingsService.Load();
+    return new I3xClient(settings.BaseUrl, settings.Username, password);
 }
+
+static bool SameServer(string a, string b) =>
+    Uri.TryCreate(a, UriKind.Absolute, out var x) && Uri.TryCreate(b, UriKind.Absolute, out var y)
+    && Uri.Compare(x, y, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0;
 
 static async Task<IResult> CallI3x(Func<I3xClient, Task<IResult>> call)
 {
@@ -159,16 +170,16 @@ static IEnumerable<StreamUpdate> ToStreamUpdates(SubscriptionUpdate update)
         new DateTimeOffset(r.TimestampUtc).ToUnixTimeMilliseconds()));
 }
 
-static SettingsDto ToDto((AppSettings Settings, string Token) saved) => new(
-    saved.Settings.BaseUrl, saved.Settings.AuthScheme, saved.Settings.ApiKeyHeader, saved.Settings.TypeFilter,
+static SettingsDto ToDto((AppSettings Settings, string Password) saved) => new(
+    saved.Settings.BaseUrl, saved.Settings.Username, saved.Settings.TypeFilter,
     saved.Settings.WriteElementId, saved.Settings.WriteCommand, saved.Settings.WriteColor,
-    HasToken: !string.IsNullOrEmpty(saved.Token));
+    HasPassword: !string.IsNullOrEmpty(saved.Password));
 
-record SettingsDto(string BaseUrl, string AuthScheme, string ApiKeyHeader, string TypeFilter,
-    string WriteElementId, string WriteCommand, string WriteColor, bool HasToken);
+record SettingsDto(string BaseUrl, string Username, string TypeFilter,
+    string WriteElementId, string WriteCommand, string WriteColor, bool HasPassword);
 
-record SettingsUpdate(string BaseUrl, string AuthScheme, string ApiKeyHeader, string TypeFilter,
-    string WriteElementId, string WriteCommand, string WriteColor, string? Token);
+record SettingsUpdate(string BaseUrl, string Username, string TypeFilter,
+    string WriteElementId, string WriteCommand, string WriteColor, string? Password);
 
 record WriteRequest(string ElementId, JsonElement Value);
 
