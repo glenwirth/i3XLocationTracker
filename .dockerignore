@@ -1,0 +1,6 @@
+# Only the web app goes into the image.
+*
+!I3XLocationTracker.Web
+**/bin
+**/obj
+**/*.ps1

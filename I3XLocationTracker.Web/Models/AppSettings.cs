@@ -6,7 +6,9 @@ namespace I3XLocationTracker.Models;
 /// <summary>The connection dialog's fields, persisted between app runs.</summary>
 public sealed class AppSettings
 {
-    private const string DefaultBaseUrl = "http://localhost:8885";
+    // The Docker image sets I3X_BASE_URL, because localhost inside a container is the container itself.
+    private static readonly string DefaultBaseUrl =
+        Environment.GetEnvironmentVariable("I3X_BASE_URL") is { Length: > 0 } url ? url : "http://localhost:8885";
     private const string DefaultUsername = "administrator";
 
     private string _baseUrl = DefaultBaseUrl;
@@ -42,7 +44,7 @@ public sealed class AppSettings
     private static string ToServerAddress(string? url)
     {
         var address = (url ?? "").Trim().TrimEnd('/');
-        if (address.Length == 0) return DefaultBaseUrl;
+        if (address.Length == 0) address = DefaultBaseUrl.TrimEnd('/');
         if (!address.Contains("://")) address = "http://" + address;
         return address.EndsWith(I3xClient.ApiPath, StringComparison.OrdinalIgnoreCase)
             ? address[..^I3xClient.ApiPath.Length].TrimEnd('/')

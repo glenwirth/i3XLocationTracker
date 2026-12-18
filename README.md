@@ -75,7 +75,7 @@ The connection fields (Base URL, username and type filter) and the Write Command
 %AppData%\I3XLocationTracker\settings.json
 ```
 - Saves are **debounced** (400ms) so a burst of keystrokes becomes one save, and are written atomically (write-to-temp then replace) so a crash mid-save can't corrupt the file.
-- **The password is never written in plain text.** It's encrypted with Windows DPAPI for the Windows account the server runs under, so only that account on that machine can read it.
+- **The password is never written in plain text.** On Windows it's encrypted with DPAPI for the account the server runs under, so only that account on that machine can read it. On Linux and in Docker it's encrypted with a key kept beside the settings, so anyone who can read that folder or volume can decrypt it.
 - **The password is never sent back to the page.** The page can replace it, but can never read it back. Changing the Base URL to a different server clears it, so it's never sent to a server you didn't enter it for.
 - **The access token is kept in memory only**, on the server.
 
@@ -83,7 +83,7 @@ The connection fields (Base URL, username and type filter) and the Write Command
 
 ## Requirements
 
-- Windows with the .NET 8 SDK (or the ASP.NET Core 8 Runtime to run a published build). Windows is required because the password is encrypted with Windows DPAPI.
+- The .NET 8 SDK (or the ASP.NET Core 8 Runtime to run a published build), or Docker to run it in a container.
 - An i3X server reachable over HTTP(S) (tested against a local HighByte Intelligence Hub instance at `http://localhost:8885/i3x/v1`).
 
 ## Run it
@@ -113,6 +113,20 @@ It builds the app, installs it to `C:\Program Files\I3X Location Tracker Web`, a
 The service runs as the low-privilege LocalService account, so it keeps its own settings and password, separate from yours. The first time, open the page, enter your Intelligence Hub password (and username, if it isn't `administrator`) and click **Connect**. Port 5085 must be free, so stop any copy started with `dotnet run` first.
 
 To remove it, run `uninstall-service.ps1` the same way.
+
+### Run in Docker
+
+Run this in the repo folder. Run it again to update the container after code changes.
+
+```bash
+docker compose up -d --build
+```
+
+Then open <http://localhost:5085>. If port 5085 is taken, for example by the Windows service, put `PORT=5086` in a file named `.env` in the repo folder, and open port 5086 instead.
+
+- **Base URL:** inside a container, `localhost` means the container itself. So the Base URL defaults to `http://host.docker.internal:8885`, which reaches an Intelligence Hub on the computer running Docker, whether or not the hub is in a container too. For a hub on another computer, enter its address.
+- **Settings:** they're kept in a Docker volume, so they survive updates. `docker compose down` removes the container and keeps the settings; `docker compose down -v` deletes both.
+- The container starts again with Docker unless you stop it.
 
 ## Demo i3X server config
 
@@ -169,12 +183,13 @@ I3XLocationTracker/
 │   ├── Services/
 │   │   ├── HubLogin.cs          Logs in to Intelligence Hub and adds the access token to i3X calls
 │   │   ├── I3xClient.cs         HTTP client for the i3X REST API (info, objects, writes, subscriptions, SSE stream)
-│   │   └── SettingsService.cs   Loads/saves settings.json; DPAPI-encrypts the password
+│   │   └── SettingsService.cs   Loads/saves settings.json; encrypts the password
 │   ├── Models/
 │   │   ├── I3xModels.cs         i3X request/response shapes + Location reading parsing
 │   │   └── AppSettings.cs       Saved settings shape
 │   ├── wwwroot/                 Page, styles, and the UI and trajectory chart script (app.js)
 │   └── install-service.ps1 / uninstall-service.ps1   Add or remove the Windows service
+├── Dockerfile / compose.yaml    Run the app in Docker
 └── LegoSpikePrimeAMRIntegrationUsingMQTT/   Lego AMR hub and Wi-Fi backpack code
 ```
 
@@ -185,7 +200,7 @@ I3XLocationTracker/
 - Login uses HighByte's own `/data/v1/login`, which isn't part of the i3X standard, so i3X servers from other vendors only work if they need no login and serve i3X at `/i3x/v1`.
 - Over an `http://` Base URL the password is sent to Intelligence Hub unencrypted, and so is the password you type into this page. Keep both on a network you trust.
 - The Windows service keeps its settings and password under `C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\I3XLocationTracker`.
-- The encrypted password is tied to one Windows account and machine, so copying `settings.json` elsewhere won't bring a usable password with it.
+- On Windows, the encrypted password is tied to one account and machine, so copying `settings.json` elsewhere won't bring a usable password with it.
 - The 10-minute rolling window and the 8-color palette are set at the top of `wwwroot/app.js`. Objects beyond the eighth are drawn in gray.
 - If `Connect` works but `Discover` or `Start Tracking` fails with 401, Intelligence Hub isn't accepting that user's access token for i3X.
 

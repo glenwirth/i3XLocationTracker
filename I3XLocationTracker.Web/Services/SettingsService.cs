@@ -3,12 +3,14 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using I3XLocationTracker.Models;
+using Microsoft.AspNetCore.DataProtection;
 
 namespace I3XLocationTracker.Services;
 
 /// <summary>
-/// Loads/saves the connection dialog's fields to %AppData%\I3XLocationTracker\settings.json.
-/// The password is encrypted at rest with Windows DPAPI (current-user scope) — it is never written to disk in plain text.
+/// Loads/saves the connection dialog's fields to %AppData%\I3XLocationTracker\settings.json, or under
+/// $XDG_CONFIG_HOME on Linux (/data in the Docker image). The password is never written to disk in plain text:
+/// Windows encrypts it with DPAPI (current-user scope), Linux with a key kept beside the settings file.
 /// </summary>
 public static class SettingsService
 {
@@ -19,6 +21,10 @@ public static class SettingsService
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "I3XLocationTracker");
 
     private static readonly string SettingsPath = Path.Combine(SettingsDirectory, "settings.json");
+
+    private static readonly Lazy<IDataProtector> KeyFileProtector = new(() =>
+        DataProtectionProvider.Create(new DirectoryInfo(Path.Combine(SettingsDirectory, "keys")))
+            .CreateProtector("I3XLocationTracker.password.v1"));
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
@@ -60,7 +66,10 @@ public static class SettingsService
     private static string EncryptPassword(string password)
     {
         if (string.IsNullOrEmpty(password)) return "";
-        var protectedBytes = ProtectedData.Protect(Encoding.UTF8.GetBytes(password), Entropy, DataProtectionScope.CurrentUser);
+        var bytes = Encoding.UTF8.GetBytes(password);
+        var protectedBytes = OperatingSystem.IsWindows()
+            ? ProtectedData.Protect(bytes, Entropy, DataProtectionScope.CurrentUser)
+            : KeyFileProtector.Value.Protect(bytes);
         return Convert.ToBase64String(protectedBytes);
     }
 
@@ -69,7 +78,10 @@ public static class SettingsService
         if (string.IsNullOrEmpty(protectedPassword)) return "";
         try
         {
-            var bytes = ProtectedData.Unprotect(Convert.FromBase64String(protectedPassword), Entropy, DataProtectionScope.CurrentUser);
+            var protectedBytes = Convert.FromBase64String(protectedPassword);
+            var bytes = OperatingSystem.IsWindows()
+                ? ProtectedData.Unprotect(protectedBytes, Entropy, DataProtectionScope.CurrentUser)
+                : KeyFileProtector.Value.Unprotect(protectedBytes);
             return Encoding.UTF8.GetString(bytes);
         }
         catch (CryptographicException)

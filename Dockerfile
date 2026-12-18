@@ -1,0 +1,22 @@
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY I3XLocationTracker.Web/I3XLocationTracker.Web.csproj .
+RUN dotnet restore
+COPY I3XLocationTracker.Web/ .
+RUN dotnet publish -c Release -o /app --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
+WORKDIR /app
+COPY --from=build /app .
+
+# Settings and the saved password live in /data, so mount a volume there to keep them.
+RUN mkdir /data && chown app:app /data
+ENV XDG_CONFIG_HOME=/data
+VOLUME /data
+
+# localhost inside a container is the container itself; this is the computer running Docker.
+ENV I3X_BASE_URL=http://host.docker.internal:8885
+
+USER app
+EXPOSE 5085
+ENTRYPOINT ["dotnet", "I3XLocationTracker.Web.dll"]
