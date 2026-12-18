@@ -86,6 +86,22 @@ Every connection field (Base URL, auth scheme, API key header, type filter, and 
 
 ## Run it
 
+First install HighByte Intelligence Hub, which provides the i3X server and the MQTT broker. These commands create a volume to keep its configuration, then run Intelligence Hub from its Docker image:
+
+```bash
+docker volume create hb_vol
+
+docker run -p 45245:45245 -p 1885:1885 -p 8885:8885 -e ACCEPT_EULA=Y --name highbyte --mount source=hb_vol,target=/usr/local/highbyte/appData highbyte/intelligence-hub
+```
+
+- **Port 45245:** Intelligence Hub's configuration UI and REST API.
+- **Port 1885:** its MQTT broker.
+- **Port 8885:** its REST data server, which serves i3X.
+
+`ACCEPT_EULA=Y` accepts HighByte's End User License Agreement; without it the container exits straight away. See [Docker](https://guide.highbyte.com/release/setup/docker/) in the HighByte guide. Then set it up as described in [Demo i3X server config](#demo-i3x-server-config).
+
+Then run this app:
+
 ```bash
 dotnet run --project I3XLocationTracker.Web
 ```
