@@ -1,3 +1,4 @@
+# To change a port, set its variable in a file named .env beside this one, such as PORT=5086.
 services:
   i3x-location-tracker:
     build: .
@@ -5,6 +6,9 @@ services:
     container_name: i3x-location-tracker
     ports:
       - "${PORT:-5085}:5085"
+    environment:
+      # The default Base URL, until one is saved on the page.
+      I3X_BASE_URL: "http://host.docker.internal:${HIGHBYTE_DATA_PORT:-8885}"
     volumes:
       - data:/data
     extra_hosts:
@@ -29,9 +33,9 @@ services:
       highbyte-settings:
         condition: service_completed_successfully
     ports:
-      - "45245:45245"
-      - "1885:1885"
-      - "8885:8885"
+      - "${HIGHBYTE_CONFIG_PORT:-45245}:45245"
+      - "${HIGHBYTE_MQTT_PORT:-1885}:1885"
+      - "${HIGHBYTE_DATA_PORT:-8885}:8885"
     environment:
       ACCEPT_EULA: "Y"
       # Applied on every start: replaces the hub's configuration with the one on GitHub.
@@ -41,7 +45,5 @@ services:
 
 volumes:
   data:
-  # Made with "docker volume create hb_vol". External, so "docker compose down -v" never deletes it.
   hb_vol:
     name: hb_vol
-    external: true

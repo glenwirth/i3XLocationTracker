@@ -116,13 +116,7 @@ To remove it, run `uninstall-service.ps1` the same way.
 
 ### Run in Docker
 
-This runs the app and HighByte Intelligence Hub, each in its own container. In the repo folder, create the hub's volume once:
-
-```bash
-docker volume create hb_vol
-```
-
-Then start both. Run this again to update the app after code changes.
+This runs the app and HighByte Intelligence Hub, each in its own container. Run it in the repo folder, and again to update the app after code changes.
 
 ```bash
 docker compose up -d --build
@@ -130,10 +124,17 @@ docker compose up -d --build
 
 To run only the app, with an Intelligence Hub you already have, use `docker compose up -d --build i3x-location-tracker`.
 
-Then open <http://localhost:5085>. If port 5085 is taken, for example by the Windows service, put `PORT=5086` in a file named `.env` in the repo folder, and open port 5086 instead.
+Then open <http://localhost:5085>. If a port is taken, for example 5085 by the Windows service, set another one in a file named `.env` in the repo folder and run the command again:
+
+| Variable | Default | Port for |
+|---|---|---|
+| `PORT` | 5085 | This app's page |
+| `HIGHBYTE_CONFIG_PORT` | 45245 | Intelligence Hub's configuration page |
+| `HIGHBYTE_DATA_PORT` | 8885 | i3X and the login; the app's default Base URL follows it |
+| `HIGHBYTE_MQTT_PORT` | 1885 | Intelligence Hub's MQTT broker |
 
 - **Base URL:** inside a container, `localhost` means the container itself. So the Base URL defaults to `http://host.docker.internal:8885`, which reaches an Intelligence Hub on the computer running Docker, whether or not the hub is in a container too. For a hub on another computer, enter its address.
-- **Settings:** the app's are kept in a Docker volume, so they survive updates. `docker compose down` removes the containers and keeps the settings; `docker compose down -v` deletes the app's settings too. Neither deletes `hb_vol`.
+- **Settings:** the app's and the hub's are kept in Docker volumes, created the first time you start them, so they survive updates. `docker compose down` removes the containers and keeps the settings. `docker compose down -v` deletes both volumes, including the hub's configuration backups and encryption key.
 - The app's container starts again with Docker unless you stop it. The hub's doesn't; start it with `docker compose up -d`.
 
 About the Intelligence Hub container:
@@ -141,7 +142,7 @@ About the Intelligence Hub container:
 - **License:** the compose file sets `ACCEPT_EULA=Y`, which accepts the [HighByte license agreement](https://www.highbyte.com/hubfs/highbyte_intelligence_hub_eula.pdf). Without a license file the hub runs as a 2-hour trial.
 - **Configuration:** `deployment-settings_i3XLocationTracker.json` is copied into `hb_vol` before the hub starts. It tells the hub to load the [demo i3X server config](#demo-i3x-server-config) from GitHub.
 - **Every start replaces the hub's configuration** with the one on GitHub, so export changes you want to keep. The hub saves what it replaces under `backups` in `hb_vol`. It won't start if it can't reach GitHub.
-- **Encryption key:** the demo config contains a certificate key encrypted by the hub that exported it. A hub with a new, empty `hb_vol` stops with "Failed to decrypt credentials" until that hub's `intelligencehub-certificatestore.pkcs12` is copied into the volume. Keep that file private.
+- **"Failed to decrypt credentials":** the hub stops with this if the config on GitHub holds a password or certificate encrypted by a different hub. After exporting the project from a hub, check that `certificates` near the end of the file is still empty.
 
 ## Demo i3X server config
 
