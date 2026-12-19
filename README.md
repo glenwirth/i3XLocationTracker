@@ -83,48 +83,40 @@ The connection fields (Base URL, username and type filter) and the Write Command
 
 ## Requirements
 
-- The .NET 8 SDK (or the ASP.NET Core 8 Runtime to run a published build), or Docker to run it in a container.
-- An i3X server reachable over HTTP(S) (tested against a local HighByte Intelligence Hub instance at `http://localhost:8885/i3x/v1`).
+- Docker. It also provides the i3X server, HighByte Intelligence Hub.
+- Without Docker: Windows with the .NET 8 SDK, and an i3X server reachable over HTTP(S), such as HighByte Intelligence Hub. See the [appendix](#appendix-installing-on-windows-without-docker).
 
 ## Run it
 
-First install HighByte Intelligence Hub. See [Installation](https://guide.highbyte.com/release/setup/installation/) in the HighByte guide.
+> ### 🐳 Use Docker: one command installs everything
+>
+> You get this app, HighByte Intelligence Hub and the demo project with simulated AMRs, already set up to work together. There's nothing else to install or configure.
 
-Then run this app:
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), or Docker Engine with the Compose plugin on Linux, and start it.
+2. Get this repo and start the containers:
 
-```bash
-dotnet run --project I3XLocationTracker.Web
-```
+   ```bash
+   git clone https://github.com/glenwirth/i3XLocationTracker.git
+   cd i3XLocationTracker
+   docker compose up -d --build
+   ```
 
-Then open <http://localhost:5085>, or `http://<this-computer's-IP>:5085` from another computer or a phone on the same network. Windows Firewall must allow inbound TCP port 5085.
+   This accepts the [HighByte license agreement](https://www.highbyte.com/hubfs/highbyte_intelligence_hub_eula.pdf). Without a license file, the hub runs as a 2-hour trial each time it starts.
+
+3. Give Intelligence Hub about 30 seconds to start, then open <http://localhost:5085>.
+4. Click **Connect**, **Discover**, then **Start Tracking**. The connection fields are already right for the demo.
+
+From another computer or a phone on the same network, open `http://<this-computer's-IP>:5085`. The firewall must allow inbound TCP port 5085.
 
 > **This is a test program.** It is open to the whole network over plain HTTP with no login. Anyone who can reach port 5085 can change the connection settings and use **Write Command to move physical robots**, so only run it on a network you trust.
 
-### Run as a Windows service
+**Already have an Intelligence Hub?** Run only the app with `docker compose up -d --build i3x-location-tracker`, and see [Demo i3X server config](#demo-i3x-server-config) for the hub settings it needs.
 
-To keep the app running without a logged-in user, run this from an **administrator** PowerShell in the repo folder. Run it again to update the service after code changes.
+**Can't use Docker?** See [Installing on Windows without Docker](#appendix-installing-on-windows-without-docker).
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\I3XLocationTracker.Web\install-service.ps1
-```
+### Change the ports
 
-It builds the app, installs it to `C:\Program Files\I3X Location Tracker Web`, and registers the `I3XLocationTrackerWeb` service to start with Windows and restart on failure.
-
-The service runs as the low-privilege LocalService account, so it keeps its own settings and password, separate from yours. The first time, open the page, enter your Intelligence Hub password (and username, if it isn't `administrator`) and click **Connect**. Port 5085 must be free, so stop any copy started with `dotnet run` first.
-
-To remove it, run `uninstall-service.ps1` the same way.
-
-### Run in Docker
-
-This runs the app and HighByte Intelligence Hub, each in its own container. Run it in the repo folder, and again to update the app after code changes.
-
-```bash
-docker compose up -d --build
-```
-
-To run only the app, with an Intelligence Hub you already have, use `docker compose up -d --build i3x-location-tracker`.
-
-Then open <http://localhost:5085>. If a port is taken, for example 5085 by the Windows service, set another one in a file named `.env` in the repo folder and run the command again:
+If a port is already taken, set another one in a file named `.env` in the repo folder, such as `PORT=5086`, and run `docker compose up -d` again:
 
 | Variable | Default | Port for |
 |---|---|---|
@@ -133,11 +125,14 @@ Then open <http://localhost:5085>. If a port is taken, for example 5085 by the W
 | `HIGHBYTE_DATA_PORT` | 8885 | i3X and the login; the app's default Base URL follows it |
 | `HIGHBYTE_MQTT_PORT` | 1885 | Intelligence Hub's MQTT broker |
 
+### Update, stop and settings
+
+- **Update:** run `git pull`, then `docker compose up -d --build`.
 - **Base URL:** inside a container, `localhost` means the container itself. So the Base URL defaults to `http://host.docker.internal:8885`, which reaches an Intelligence Hub on the computer running Docker, whether or not the hub is in a container too. For a hub on another computer, enter its address.
 - **Settings:** the app's and the hub's are kept in Docker volumes, created the first time you start them, so they survive updates. `docker compose down` removes the containers and keeps the settings. `docker compose down -v` deletes both volumes, including the hub's configuration backups and encryption key.
 - The app's container starts again with Docker unless you stop it. The hub's doesn't; start it with `docker compose up -d`.
 
-About the Intelligence Hub container:
+### About the Intelligence Hub container
 
 - **License:** the compose file sets `ACCEPT_EULA=Y`, which accepts the [HighByte license agreement](https://www.highbyte.com/hubfs/highbyte_intelligence_hub_eula.pdf). Without a license file the hub runs as a 2-hour trial.
 - **Configuration:** `deployment-settings_i3XLocationTracker.json` is copied into `hb_vol` before the hub starts. It tells the hub to load the [demo i3X server config](#demo-i3x-server-config) from GitHub.
@@ -145,6 +140,8 @@ About the Intelligence Hub container:
 - **"Failed to decrypt credentials":** the hub stops with this if the config on GitHub holds a password or certificate encrypted by a different hub. After exporting the project from a hub, check that `certificates` near the end of the file is still empty.
 
 ## Demo i3X server config
+
+**Using Docker?** The Intelligence Hub container loads this config and its settings by itself, so you can skip this section.
 
 [`intelligencehub-deployment_i3XLocationTracker.json`](https://github.com/glenwirth/HighBytePublic/blob/main/intelligencehub-deployment_i3XLocationTracker.json) is an exported **HighByte Intelligence Hub 4.5** project configuration, hosted in the [HighBytePublic](https://github.com/glenwirth/HighBytePublic) repo. Importing it into a HighByte Intelligence Hub instance stands up an i3X server that simulates live AMR Location data, a quick way to have something for this app to connect to and track without a real AMR fleet.
 
@@ -366,3 +363,37 @@ uart = machine.UART(2, 115200, tx=TX_PIN, rx=RX_PIN, timeout=50)
 
 - **Power from the hub:** the ESP8266 backpack runs from the port's 3.3V pin. Check in Anton's docs how the LMS-ESP32 is powered from a SPIKE Prime port when it isn't on USB.
 - **MQTT library:** check that `umqtt.simple` is in the board's firmware. Anton's own [MQTT example](https://github.com/antonvh/MQTT-LEGO-LMS-ESP32) copies `umqttsimple.py` onto the board.
+
+---
+
+## Appendix: Installing on Windows without Docker
+
+[Docker](#run-it) is much easier. Use these steps only if you can't run it. You need the .NET 8 SDK.
+
+### 1. Install Intelligence Hub
+
+Follow [Installation](https://guide.highbyte.com/release/setup/installation/) in the HighByte guide, then import the [demo i3X server config](#demo-i3x-server-config) and change the settings listed there.
+
+### 2. Run the app
+
+In the repo folder:
+
+```bash
+dotnet run --project I3XLocationTracker.Web
+```
+
+Then open <http://localhost:5085>, or `http://<this-computer's-IP>:5085` from another computer or a phone on the same network. Windows Firewall must allow inbound TCP port 5085. The [test program warning](#run-it) applies here too.
+
+### 3. Optional: run it as a Windows service
+
+To keep the app running without a logged-in user, run this from an **administrator** PowerShell in the repo folder. Run it again to update the service after code changes.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\I3XLocationTracker.Web\install-service.ps1
+```
+
+It builds the app, installs it to `C:\Program Files\I3X Location Tracker Web`, and registers the `I3XLocationTrackerWeb` service to start with Windows and restart on failure.
+
+The service runs as the low-privilege LocalService account, so it keeps its own settings and password, separate from yours. The first time, open the page, enter your Intelligence Hub password (and username, if it isn't `administrator`) and click **Connect**. Port 5085 must be free, so stop any copy started with `dotnet run` first.
+
+To remove it, run `uninstall-service.ps1` the same way.
