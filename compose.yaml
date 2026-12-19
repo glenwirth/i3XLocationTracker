@@ -12,5 +12,36 @@ services:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
 
+  # Copies the deployment settings into the hub's volume, then exits. The hub starts after it.
+  highbyte-settings:
+    image: highbyte/intelligence-hub
+    container_name: highbyte-settings
+    network_mode: none
+    entrypoint: ["cp", "/deployment-settings_i3XLocationTracker.json", "/usr/local/highbyte/appData/"]
+    volumes:
+      - ./deployment-settings_i3XLocationTracker.json:/deployment-settings_i3XLocationTracker.json:ro
+      - hb_vol:/usr/local/highbyte/appData
+
+  highbyte:
+    image: highbyte/intelligence-hub
+    container_name: highbyte
+    depends_on:
+      highbyte-settings:
+        condition: service_completed_successfully
+    ports:
+      - "45245:45245"
+      - "1885:1885"
+      - "8885:8885"
+    environment:
+      ACCEPT_EULA: "Y"
+      # Applied on every start: replaces the hub's configuration with the one on GitHub.
+      HIGHBYTE_DEPLOYMENT_FILE: /usr/local/highbyte/appData/deployment-settings_i3XLocationTracker.json
+    volumes:
+      - hb_vol:/usr/local/highbyte/appData
+
 volumes:
   data:
+  # Made with "docker volume create hb_vol". External, so "docker compose down -v" never deletes it.
+  hb_vol:
+    name: hb_vol
+    external: true

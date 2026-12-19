@@ -116,17 +116,32 @@ To remove it, run `uninstall-service.ps1` the same way.
 
 ### Run in Docker
 
-Run this in the repo folder. Run it again to update the container after code changes.
+This runs the app and HighByte Intelligence Hub, each in its own container. In the repo folder, create the hub's volume once:
+
+```bash
+docker volume create hb_vol
+```
+
+Then start both. Run this again to update the app after code changes.
 
 ```bash
 docker compose up -d --build
 ```
 
+To run only the app, with an Intelligence Hub you already have, use `docker compose up -d --build i3x-location-tracker`.
+
 Then open <http://localhost:5085>. If port 5085 is taken, for example by the Windows service, put `PORT=5086` in a file named `.env` in the repo folder, and open port 5086 instead.
 
 - **Base URL:** inside a container, `localhost` means the container itself. So the Base URL defaults to `http://host.docker.internal:8885`, which reaches an Intelligence Hub on the computer running Docker, whether or not the hub is in a container too. For a hub on another computer, enter its address.
-- **Settings:** they're kept in a Docker volume, so they survive updates. `docker compose down` removes the container and keeps the settings; `docker compose down -v` deletes both.
-- The container starts again with Docker unless you stop it.
+- **Settings:** the app's are kept in a Docker volume, so they survive updates. `docker compose down` removes the containers and keeps the settings; `docker compose down -v` deletes the app's settings too. Neither deletes `hb_vol`.
+- The app's container starts again with Docker unless you stop it. The hub's doesn't; start it with `docker compose up -d`.
+
+About the Intelligence Hub container:
+
+- **License:** the compose file sets `ACCEPT_EULA=Y`, which accepts the [HighByte license agreement](https://www.highbyte.com/hubfs/highbyte_intelligence_hub_eula.pdf). Without a license file the hub runs as a 2-hour trial.
+- **Configuration:** `deployment-settings_i3XLocationTracker.json` is copied into `hb_vol` before the hub starts. It tells the hub to load the [demo i3X server config](#demo-i3x-server-config) from GitHub.
+- **Every start replaces the hub's configuration** with the one on GitHub, so export changes you want to keep. The hub saves what it replaces under `backups` in `hb_vol`. It won't start if it can't reach GitHub.
+- **Encryption key:** the demo config contains a certificate key encrypted by the hub that exported it. A hub with a new, empty `hb_vol` stops with "Failed to decrypt credentials" until that hub's `intelligencehub-certificatestore.pkcs12` is copied into the volume. Keep that file private.
 
 ## Demo i3X server config
 
@@ -189,7 +204,8 @@ I3XLocationTracker/
 │   │   └── AppSettings.cs       Saved settings shape
 │   ├── wwwroot/                 Page, styles, and the UI and trajectory chart script (app.js)
 │   └── install-service.ps1 / uninstall-service.ps1   Add or remove the Windows service
-├── Dockerfile / compose.yaml    Run the app in Docker
+├── Dockerfile / compose.yaml    Run the app and Intelligence Hub in Docker
+├── deployment-settings_i3XLocationTracker.json   Tells the hub which config to load from GitHub
 └── LegoSpikePrimeAMRIntegrationUsingMQTT/   Lego AMR hub and Wi-Fi backpack code
 ```
 
