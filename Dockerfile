@@ -17,6 +17,9 @@ VOLUME /data
 # localhost inside a container is the container itself; this is the computer running Docker.
 ENV I3X_BASE_URL=http://host.docker.internal:8885
 
+# The app listens on 5085; clear the base image's default of 8080 so .NET doesn't warn about it.
+ENV ASPNETCORE_HTTP_PORTS=
+
 USER app
 EXPOSE 5085
 ENTRYPOINT ["dotnet", "I3XLocationTracker.Web.dll"]
