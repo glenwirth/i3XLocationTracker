@@ -135,6 +135,7 @@ If a port is already taken, set another one in a file named `.env` in the repo f
 ### About the Intelligence Hub container
 
 - **License:** the compose file sets `ACCEPT_EULA=Y`, which accepts the [HighByte license agreement](https://www.highbyte.com/hubfs/highbyte_intelligence_hub_eula.pdf). Without a license file the hub runs as a 2-hour trial.
+- **No administrator password:** the demo hub's `administrator` user has a blank password, so anyone who can reach ports 45245 or 8885 can log in and change the hub. Only run it on a network you trust. A password you set in the hub won't last, because its users are reloaded from GitHub at every start.
 - **Configuration:** `deployment-settings_i3XLocationTracker.json` is copied into `hb_vol` before the hub starts. It tells the hub to load the [demo i3X server config](#demo-i3x-server-config) from GitHub.
 - **Every start replaces the hub's configuration** with the one on GitHub, so export changes you want to keep. The hub saves what it replaces under `backups` in `hb_vol`. It won't start if it can't reach GitHub.
 - **"Failed to decrypt credentials":** the hub stops with this if the config on GitHub holds a password or certificate encrypted by a different hub. After exporting the project from a hub, check that `certificates` near the end of the file is still empty.
