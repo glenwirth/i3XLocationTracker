@@ -117,7 +117,7 @@ From another computer or a phone on the same network, open `http://<this-compute
 
 ### Change the ports
 
-If a port is already taken, set another one in a file named `.env` in the repo folder, such as `PORT=5086`, and run `docker compose up -d` again:
+If a port is already taken, change it in the [`.env`](.env) file in the repo folder, such as `PORT=5086`, and run `docker compose up -d` again. Keep the file: it also names the deployment settings file the hub needs.
 
 | Variable | Default | Port for |
 |---|---|---|
@@ -128,7 +128,7 @@ If a port is already taken, set another one in a file named `.env` in the repo f
 
 ### Update, stop and settings
 
-- **Update:** get the latest files, then run `docker compose up -d --build` again. With Git, run `git pull`. With the ZIP, download it again and extract it over the same folder; in a folder with a different name, the app starts with blank settings.
+- **Update:** get the latest files, then run `docker compose up -d --build` again. With Git, run `git pull`. With the ZIP, download it again and extract it over the same folder; in a folder with a different name, the app starts with blank settings. Extracting replaces `.env`, so redo any changes you made there.
 - **Base URL:** inside a container, `localhost` means the container itself. So the Base URL defaults to `http://host.docker.internal:8885`, which reaches an Intelligence Hub on the computer running Docker, whether or not the hub is in a container too. For a hub on another computer, enter its address.
 - **Settings:** the app's and the hub's are kept in Docker volumes, created the first time you start them, so they survive updates. `docker compose down` removes the containers and keeps the settings. `docker compose down -v` deletes both volumes, including the hub's configuration backups and encryption key.
 - **Startup:** the app and the hub start again with Docker, unless you stopped them. On Windows and Mac, turn on **Start Docker Desktop when you sign in** in Docker Desktop's settings. `highbyte-settings` showing as exited is normal: it only copies a file.
@@ -137,7 +137,7 @@ If a port is already taken, set another one in a file named `.env` in the repo f
 
 - **License:** the compose file sets `ACCEPT_EULA=Y`, which accepts the [HighByte license agreement](https://www.highbyte.com/hubfs/highbyte_intelligence_hub_eula.pdf). Without a license file the hub runs as a 2-hour trial.
 - **No administrator password:** the demo hub's `administrator` user has a blank password, so anyone who can reach ports 45245 or 8885 can log in and change the hub. Only run it on a network you trust. A password you set in the hub won't last, because its users are reloaded from GitHub at every start.
-- **Configuration:** `deployment-settings_i3XLocationTracker.json` is copied into `hb_vol` before the hub starts. It tells the hub to load the [demo i3X server config](#demo-i3x-server-config) from GitHub. To use another settings file, put it in the repo folder, set `HIGHBYTE_DEPLOYMENT_FILE_NAME` to its name in `.env`, such as `HIGHBYTE_DEPLOYMENT_FILE_NAME=my-settings.json`, and run `docker compose up -d`.
+- **Configuration:** `deployment-settings_i3XLocationTracker.json` is copied into `hb_vol` before the hub starts. It tells the hub to load the [demo i3X server config](#demo-i3x-server-config) from GitHub. To use another settings file, put it in the repo folder, change `HIGHBYTE_DEPLOYMENT_FILE_NAME` to its name in `.env`, and run `docker compose up -d`.
 - **Every start replaces the hub's configuration** with the one on GitHub, so export changes you want to keep. The hub saves what it replaces under `backups` in `hb_vol`. It can't start without reaching GitHub, so Docker keeps retrying until it can.
 - **"Failed to decrypt credentials":** the hub keeps restarting with this error in its log (`docker logs highbyte`) if the config on GitHub holds a password or certificate encrypted by a different hub. After exporting the project from a hub, check that `certificates` near the end of the file is still empty.
 
@@ -205,6 +205,7 @@ I3XLocationTracker/
 │   ├── wwwroot/                 Page, styles, and the UI and trajectory chart script (app.js)
 │   └── install-service.ps1 / uninstall-service.ps1   Add or remove the Windows service
 ├── Dockerfile / compose.yaml    Run the app and Intelligence Hub in Docker
+├── .env                         Ports and deployment settings file for compose.yaml
 ├── deployment-settings_i3XLocationTracker.json   Tells the hub which config to load from GitHub
 └── LegoSpikePrimeAMRIntegrationUsingMQTT/   Lego AMR hub and Wi-Fi backpack code
 ```

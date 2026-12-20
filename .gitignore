@@ -3,8 +3,9 @@
 ##
 ## Get latest from `dotnet new gitignore`
 
-# dotenv files
+# dotenv files, except the one compose.yaml needs; never put passwords in it
 .env
+!/.env
 
 # User-specific files
 *.rsuser
