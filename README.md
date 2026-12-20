@@ -83,7 +83,7 @@ The connection fields (Base URL, username and type filter) and the Write Command
 
 ## Requirements
 
-- Docker. It also provides the i3X server, HighByte Intelligence Hub.
+- Docker (Git is optional). It also provides the i3X server, HighByte Intelligence Hub.
 - Without Docker: Windows with the .NET 8 SDK, and an i3X server reachable over HTTP(S), such as HighByte Intelligence Hub. See the [appendix](#appendix-installing-on-windows-without-docker).
 
 ## Run it
@@ -93,18 +93,19 @@ The connection fields (Base URL, username and type filter) and the Write Command
 > You get this app, HighByte Intelligence Hub and the demo project with simulated AMRs, already set up to work together. There's nothing else to install or configure.
 
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), or Docker Engine with the Compose plugin on Linux, and start it.
-2. Get this repo and start the containers:
+2. Get this repo, either way:
+   - **Without Git:** download the [ZIP file](https://github.com/glenwirth/i3XLocationTracker/archive/refs/heads/main.zip) and extract it.
+   - **With [Git](https://git-scm.com/downloads) installed:** run `git clone https://github.com/glenwirth/i3XLocationTracker.git`.
+3. Open a terminal in the folder that contains `compose.yaml`, and start the containers:
 
    ```bash
-   git clone https://github.com/glenwirth/i3XLocationTracker.git
-   cd i3XLocationTracker
    docker compose up -d --build
    ```
 
    This accepts the [HighByte license agreement](https://www.highbyte.com/hubfs/highbyte_intelligence_hub_eula.pdf). Without a license file, the hub runs as a 2-hour trial each time it starts.
 
-3. Give Intelligence Hub about 30 seconds to start, then open <http://localhost:5085>.
-4. Click **Connect**, **Discover**, then **Start Tracking**. The connection fields are already right for the demo.
+4. Give Intelligence Hub about 30 seconds to start, then open <http://localhost:5085>.
+5. Click **Connect**, **Discover**, then **Start Tracking**. The connection fields are already right for the demo.
 
 From another computer or a phone on the same network, open `http://<this-computer's-IP>:5085`. The firewall must allow inbound TCP port 5085.
 
@@ -127,7 +128,7 @@ If a port is already taken, set another one in a file named `.env` in the repo f
 
 ### Update, stop and settings
 
-- **Update:** run `git pull`, then `docker compose up -d --build`.
+- **Update:** get the latest files, then run `docker compose up -d --build` again. With Git, run `git pull`. With the ZIP, download it again and extract it over the same folder; in a folder with a different name, the app starts with blank settings.
 - **Base URL:** inside a container, `localhost` means the container itself. So the Base URL defaults to `http://host.docker.internal:8885`, which reaches an Intelligence Hub on the computer running Docker, whether or not the hub is in a container too. For a hub on another computer, enter its address.
 - **Settings:** the app's and the hub's are kept in Docker volumes, created the first time you start them, so they survive updates. `docker compose down` removes the containers and keeps the settings. `docker compose down -v` deletes both volumes, including the hub's configuration backups and encryption key.
 - The app's container starts again with Docker unless you stop it. The hub's doesn't; start it with `docker compose up -d`.
