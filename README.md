@@ -104,7 +104,7 @@ The connection fields (Base URL, username and type filter) and the Write Command
 
    This accepts the [HighByte license agreement](https://www.highbyte.com/hubfs/highbyte_intelligence_hub_eula.pdf). Without a license file, the hub runs as a 2-hour trial each time it starts.
 
-4. Give Intelligence Hub about 30 seconds to start, then open <http://localhost:5085>.
+4. Give Intelligence Hub about a minute to start, then open <http://localhost:5085>.
 5. Click **Connect**, **Discover**, then **Start Tracking**. The connection fields are already right for the demo.
 
 From another computer or a phone on the same network, open `http://<this-computer's-IP>:5085`. The firewall must allow inbound TCP port 5085.
