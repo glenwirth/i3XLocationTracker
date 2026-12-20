@@ -131,15 +131,15 @@ If a port is already taken, set another one in a file named `.env` in the repo f
 - **Update:** get the latest files, then run `docker compose up -d --build` again. With Git, run `git pull`. With the ZIP, download it again and extract it over the same folder; in a folder with a different name, the app starts with blank settings.
 - **Base URL:** inside a container, `localhost` means the container itself. So the Base URL defaults to `http://host.docker.internal:8885`, which reaches an Intelligence Hub on the computer running Docker, whether or not the hub is in a container too. For a hub on another computer, enter its address.
 - **Settings:** the app's and the hub's are kept in Docker volumes, created the first time you start them, so they survive updates. `docker compose down` removes the containers and keeps the settings. `docker compose down -v` deletes both volumes, including the hub's configuration backups and encryption key.
-- The app's container starts again with Docker unless you stop it. The hub's doesn't; start it with `docker compose up -d`.
+- **Startup:** the app and the hub start again with Docker, unless you stopped them. On Windows and Mac, turn on **Start Docker Desktop when you sign in** in Docker Desktop's settings. `highbyte-settings` showing as exited is normal: it only copies a file.
 
 ### About the Intelligence Hub container
 
 - **License:** the compose file sets `ACCEPT_EULA=Y`, which accepts the [HighByte license agreement](https://www.highbyte.com/hubfs/highbyte_intelligence_hub_eula.pdf). Without a license file the hub runs as a 2-hour trial.
 - **No administrator password:** the demo hub's `administrator` user has a blank password, so anyone who can reach ports 45245 or 8885 can log in and change the hub. Only run it on a network you trust. A password you set in the hub won't last, because its users are reloaded from GitHub at every start.
-- **Configuration:** `deployment-settings_i3XLocationTracker.json` is copied into `hb_vol` before the hub starts. It tells the hub to load the [demo i3X server config](#demo-i3x-server-config) from GitHub.
-- **Every start replaces the hub's configuration** with the one on GitHub, so export changes you want to keep. The hub saves what it replaces under `backups` in `hb_vol`. It won't start if it can't reach GitHub.
-- **"Failed to decrypt credentials":** the hub stops with this if the config on GitHub holds a password or certificate encrypted by a different hub. After exporting the project from a hub, check that `certificates` near the end of the file is still empty.
+- **Configuration:** `deployment-settings_i3XLocationTracker.json` is copied into `hb_vol` before the hub starts. It tells the hub to load the [demo i3X server config](#demo-i3x-server-config) from GitHub. To use another settings file, put it in the repo folder, set `HIGHBYTE_DEPLOYMENT_FILE_NAME` to its name in `.env`, such as `HIGHBYTE_DEPLOYMENT_FILE_NAME=my-settings.json`, and run `docker compose up -d`.
+- **Every start replaces the hub's configuration** with the one on GitHub, so export changes you want to keep. The hub saves what it replaces under `backups` in `hb_vol`. It can't start without reaching GitHub, so Docker keeps retrying until it can.
+- **"Failed to decrypt credentials":** the hub keeps restarting with this error in its log (`docker logs highbyte`) if the config on GitHub holds a password or certificate encrypted by a different hub. After exporting the project from a hub, check that `certificates` near the end of the file is still empty.
 
 ## Demo i3X server config
 
