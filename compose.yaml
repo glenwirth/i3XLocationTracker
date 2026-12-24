@@ -26,7 +26,7 @@ services:
     entrypoint: ["cp", "/${HIGHBYTE_DEPLOYMENT_FILE_NAME:-deployment-settings.json}", "/usr/local/highbyte/appData/"]
     volumes:
       - "./${HIGHBYTE_DEPLOYMENT_FILE_NAME:-deployment-settings.json}:/${HIGHBYTE_DEPLOYMENT_FILE_NAME:-deployment-settings.json}:ro"
-      - hb_vol:/usr/local/highbyte/appData
+      - appdata:/usr/local/highbyte/appData
 
   highbyte:
     image: highbyte/intelligence-hub
@@ -43,10 +43,9 @@ services:
       # Applied on every start: replaces the hub's configuration with the one on GitHub.
       HIGHBYTE_DEPLOYMENT_FILE: "/usr/local/highbyte/appData/${HIGHBYTE_DEPLOYMENT_FILE_NAME:-deployment-settings.json}"
     volumes:
-      - hb_vol:/usr/local/highbyte/appData
+      - appdata:/usr/local/highbyte/appData
     restart: unless-stopped
 
 volumes:
   data:
-  hb_vol:
-    name: hb_vol
+  appdata:
