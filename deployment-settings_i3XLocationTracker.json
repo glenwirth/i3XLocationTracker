@@ -3,8 +3,8 @@
 	"repos": [
 		{
 			"type": "git",
-			"uri": "https://github.com/glenwirth/HighBytePublic.git",
-			"name": "HighBytePublic",
+			"uri": "https://github.com/glenwirth/i3XLocationTracker.git",
+			"name": "i3XLocationTracker",
 			"author": "Glen WIrth",
 			"email": "glen.wirth@highbyte.com"
 		}
@@ -14,7 +14,7 @@
 			"details": {
 				"type": "git",
 				"deployFile": "intelligencehub-deployment_i3XLocationTracker.json",
-				"repoName": "HighBytePublic",
+				"repoName": "i3XLocationTracker",
 				"ref": "main"
 			},
 			"keyPaths": []
