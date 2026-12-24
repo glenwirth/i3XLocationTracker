@@ -137,15 +137,15 @@ If a port is already taken, change it in the [`.env`](.env) file in the repo fol
 
 - **License:** the compose file sets `ACCEPT_EULA=Y`, which accepts the [HighByte license agreement](https://www.highbyte.com/hubfs/highbyte_intelligence_hub_eula.pdf). Without a license file the hub runs as a 2-hour trial.
 - **No administrator password:** the demo hub's `administrator` user has a blank password, so anyone who can reach ports 45245 or 8885 can log in and change the hub. Only run it on a network you trust. A password you set in the hub won't last, because its users are reloaded from GitHub at every start.
-- **Configuration:** `deployment-settings_i3XLocationTracker.json` is copied into `hb_vol` before the hub starts. It tells the hub to load the [demo i3X server config](#demo-i3x-server-config) from GitHub. To use another settings file, put it in the repo folder, change `HIGHBYTE_DEPLOYMENT_FILE_NAME` to its name in `.env`, and run `docker compose up -d`.
-- **Every start replaces the hub's configuration** with the one on GitHub, so export changes you want to keep. The hub saves what it replaces under `backups` in `hb_vol`. It can't start without reaching GitHub, so Docker keeps retrying until it can.
+- **Configuration:** `deployment-settings_i3XLocationTracker.json` is copied into the hub's volume, `appdata`, before the hub starts. It tells the hub to load the [demo i3X server config](#demo-i3x-server-config) from this repo on GitHub, not from your local copy. To use another settings file, put it in the repo folder, change `HIGHBYTE_DEPLOYMENT_FILE_NAME` to its name in `.env`, and run `docker compose up -d`.
+- **Every start replaces the hub's configuration** with the one on GitHub, so export changes you want to keep. The hub saves what it replaces under `backups` in `appdata`. It can't start without reaching GitHub, so Docker keeps retrying until it can.
 - **"Failed to decrypt credentials":** the hub keeps restarting with this error in its log (`docker logs highbyte`) if the config on GitHub holds a password or certificate encrypted by a different hub. After exporting the project from a hub, check that `certificates` near the end of the file is still empty.
 
 ## Demo i3X server config
 
 **Using Docker?** The Intelligence Hub container loads this config and its settings by itself, so you can skip this section.
 
-[`intelligencehub-deployment_i3XLocationTracker.json`](https://github.com/glenwirth/HighBytePublic/blob/main/intelligencehub-deployment_i3XLocationTracker.json) is an exported **HighByte Intelligence Hub** project configuration, hosted in the [HighBytePublic](https://github.com/glenwirth/HighBytePublic) repo. Importing it into a HighByte Intelligence Hub instance stands up an i3X server that simulates live AMR Location data, a quick way to have something for this app to connect to and track without a real AMR fleet.
+[`intelligencehub-deployment_i3XLocationTracker.json`](intelligencehub-deployment_i3XLocationTracker.json) is an exported **HighByte Intelligence Hub** project configuration. Importing it into a HighByte Intelligence Hub instance stands up an i3X server that simulates live AMR Location data, a quick way to have something for this app to connect to and track without a real AMR fleet.
 
 The simulated AMRs, AMR1 and AMR2, run on Intelligence Hub's own MQTT broker. The `Site1AMR1` and `Site1AMR2` pipelines move each one along a path once a second and publish its position to `Site1/AMRs/AMR1` and `Site1/AMRs/AMR2` through the `i3XLocationTracker_MQTT` connection (`mqtt://localhost:1885`). The Lego robots, AMR3 and AMR4, publish to the same broker from their Wi-Fi backpacks. The `AMR1` to `AMR4` i3X objects read their values from those topics, and Write Command's messages go back out through the broker to each robot's command topic, such as `Site1/AMRs/AMR3/Command`.
 
@@ -207,6 +207,7 @@ I3XLocationTracker/
 ├── Dockerfile / compose.yaml    Run the app and Intelligence Hub in Docker
 ├── .env                         Ports and deployment settings file for compose.yaml
 ├── deployment-settings_i3XLocationTracker.json   Tells the hub which config to load from GitHub
+├── intelligencehub-deployment_i3XLocationTracker.json   The demo i3X server config
 └── LegoSpikePrimeAMRIntegrationUsingMQTT/   Lego AMR hub and Wi-Fi backpack code
 ```
 
