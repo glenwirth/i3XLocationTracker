@@ -67,11 +67,11 @@ The **Write Command** panel sends a JSON payload to any object, addressed by its
 - The target Element Id, command and color are remembered with the other settings.
 
 ### Fits your screen
-- Click the title of **i3X Connection**, **Location Objects** or **Write Command** to collapse or expand it. Each browser remembers which ones you collapsed.
+- Click the title of **i3X Connection**, **Location Objects**, **Write Command** or **Live Data** to collapse or expand it. **Live Data** keeps showing the connection status, such as "Streaming live…", when it's collapsed. Each browser remembers which ones you collapsed.
 - The page is sized to the window, so the trajectory chart stays on screen and grows when you collapse a group. In a short window the table shrinks first and scrolls.
 
 ### Works on phones
-On a phone or narrow window the page rearranges itself: fields stack full-width with larger tap targets, and the table keeps the checkboxes, Name, X, Y, Product, Battery and Status, hiding Element Id, Moving and Last Update. The chart fills the width, and fits on the screen with the three groups collapsed; tap a point to see its details and tap empty space to hide them.
+On a phone or narrow window the page rearranges itself: fields stack full-width with larger tap targets, and the table keeps the checkboxes, Name, X, Y, Product, Battery and Status, hiding Element Id, Moving and Last Update. The chart fills the width, and fits on the screen with the top three groups collapsed; tap a point to see its details and tap empty space to hide them.
 
 ### Settings and password
 The connection fields (Base URL, username and type filter) and the Write Command choices are saved automatically, and the password when you click **Connect**, to:
