@@ -5,32 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1e1e1e">
   <title>i3X Location Tracker</title>
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <main class="app">
-    <section class="panel">
-      <h2>i3X Connection</h2>
+    <details id="connectionPanel" class="panel" open>
+      <summary><h2>i3X Connection</h2></summary>
       <div class="row">
         <label>Base URL: <input id="baseUrl" class="w-xl" spellcheck="false" title="Your Intelligence Hub server, such as http://localhost:8885; the login and i3X paths are added to it"></label>
         <label>Username: <input id="username" class="w-m" autocomplete="off" autocapitalize="none" spellcheck="false" title="Your Intelligence Hub username"></label>
         <label>Password: <input id="password" type="password" class="w-l" autocomplete="off" title="Your Intelligence Hub password; leave blank if your user has none"></label>
         <button id="connect">Connect</button>
       </div>
-    </section>
+    </details>
 
-    <section class="panel">
-      <h2>Location Objects</h2>
+    <details id="objectsPanel" class="panel" open>
+      <summary><h2>Location Objects</h2></summary>
       <div class="row">
         <label>Type filter: <input id="typeFilter" class="w-m" spellcheck="false"></label>
         <button id="discover" disabled>Discover</button>
         <button id="start" disabled>Start Tracking</button>
         <button id="stop" disabled>Stop Tracking</button>
       </div>
-    </section>
+    </details>
 
-    <section class="panel">
-      <h2>Write Command</h2>
+    <details id="writePanel" class="panel" open>
+      <summary><h2>Write Command</h2></summary>
       <div class="row">
         <label>Object:
           <select id="writeTarget" class="w-xl" title="Pick any object on the server, or click a row in the table below"></select>
@@ -49,7 +49,7 @@
         <button id="send" disabled>Send</button>
         <span id="writeStatus" class="muted" role="status"></span>
       </div>
-    </section>
+    </details>
 
     <p id="status" class="muted status" role="status">Not connected.</p>
 
@@ -77,6 +77,6 @@
       </div>
     </section>
   </main>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
