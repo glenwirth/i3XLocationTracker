@@ -148,6 +148,10 @@ async function connect() {
     const info = await api("POST", "/api/connect");
     state.connected = true;
     setStatus(`Connected to ${info.serverName ?? $("baseUrl").value} (spec ${info.specVersion ?? "?"}).`);
+    // Done with this group. If the keyboard was in it, move on to the next step.
+    updateButtons();
+    if ($("connectionPanel").contains(document.activeElement)) $("discover").focus();
+    $("connectionPanel").open = false;
     await loadWriteTargets();
   } catch (error) {
     setStatus(`Connection failed: ${error.message}`);
@@ -623,15 +627,6 @@ function renderLegend() {
 }
 
 // ----- Wiring -----
-
-// Remember in this browser which panels are collapsed.
-for (const panel of document.querySelectorAll("details.panel")) {
-  const key = `collapsed.${panel.id}`;
-  try { panel.open = localStorage.getItem(key) !== "1"; } catch { /* storage blocked: start expanded */ }
-  panel.addEventListener("toggle", () => {
-    try { localStorage.setItem(key, panel.open ? "0" : "1"); } catch { /* not remembered */ }
-  });
-}
 
 $("connect").addEventListener("click", connect);
 $("password").addEventListener("keydown", event => { if (event.key === "Enter") connect(); });

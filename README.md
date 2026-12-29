@@ -67,7 +67,8 @@ The **Write Command** panel sends a JSON payload to any object, addressed by its
 - The target Element Id, command and color are remembered with the other settings.
 
 ### Fits your screen
-- Click the title of **i3X Connection**, **Location Objects**, **Write Command** or **Live Data** to collapse or expand it. **Live Data** keeps showing the connection status, such as "Streaming live…", when it's collapsed. Each browser remembers which ones you collapsed.
+- Click the title of **i3X Connection**, **Location Objects**, **Write Command** or **Live Data** to collapse or expand it. **Live Data** keeps showing the connection status, such as "Streaming live…", when it's collapsed.
+- The page opens with **i3X Connection** and **Location Objects** expanded and the other two collapsed. **i3X Connection** collapses by itself once you connect, and stays open if connecting fails.
 - The page is sized to the window, so the trajectory chart stays on screen and grows when you collapse a group. In a short window the table shrinks first and scrolls.
 
 ### Works on phones
